@@ -6,7 +6,7 @@ extends Node
 
 const LICOES := [
 	{"id": "objetivo", "titulo": "Seu objetivo", "icones": [],
-		"texto": "Derrube 2 dos 3 heróis do rival para vencer. Os de cima são dele; os de baixo, são seus."},
+		"texto": "Derrube os 3 heróis do rival para vencer. Os de cima são dele; os de baixo, são seus."},
 	{"id": "frente", "titulo": "Seu herói da frente", "icones": ["golpe"],
 		"texto": "Só o herói da frente luta. No fim do seu turno ele dá o golpe. Os dois de trás ajudam de fora, sem bater."},
 	{"id": "gemas", "titulo": "Gemas", "icones": ["gema"],
@@ -24,7 +24,7 @@ const LICOES := [
 	{"id": "caiu", "titulo": "Um herói caiu", "icones": ["entra"], "feito": ["choose"],
 		"texto": "Escolha quem entra no lugar. Essa entrada é grátis e também dispara a Entrada de quem entra."},
 	{"id": "queda", "titulo": "Caveiras", "icones": ["perde"],
-		"texto": "Cada herói caído acende uma caveira. Quem acende as 2 perde o duelo."},
+		"texto": "Cada herói caído acende uma caveira. Quem acende as 3 perde o duelo."},
 	{"id": "apoio", "titulo": "Apoio em ação", "icones": ["apoia"],
 		"texto": "Um herói de trás acabou de agir pelo Apoio. Ele vale enquanto está vivo e atrás, sem gastar gema nem carta."},
 	{"id": "escudo", "titulo": "Escudo", "icones": ["escudo"],

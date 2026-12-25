@@ -25,7 +25,7 @@ var mao: Array[CardView] = []
 var mao_ini: Array[Sprite2D] = []
 var gemas := [[], []]
 var n_gem := [0, 0]
-var quedas := [[], []]   # caveiras: 2 acesas = derrota
+var quedas := [[], []]   # caveiras: 3 acesas = derrota
 var l_dica: Label
 var bt_fim: Control
 var ui := Node2D.new()
@@ -113,7 +113,7 @@ func _hud() -> void:
 			ui.add_child(f); ui.add_child(s)
 			s.set_meta("b", s.scale); s.set_meta("f", f)
 			gemas[p].append(s)
-		for k in 2:
+		for k in 3:
 			var c := UI.sprite(UI.tex("t_curse"), 74.0 if p == 0 else 54.0, Vector2(470 + k * 84, 1478) if p == 0 else Vector2(450 + k * 60, 112), Color(0.3, 0.3, 0.36, 0.7))
 			ui.add_child(c); quedas[p].append(c)
 	l_dica = UI.label("", 30, Color("fff0c0"), null, 12)
@@ -738,7 +738,7 @@ func _ev_ko(e: Dictionary) -> void:
 	var ultimo := r.winner >= 0
 	Engine.time_scale = 1.0
 	Sfx.play("ko")
-	var cv: Sprite2D = quedas[e.s][mini(1, quedas[e.s].filter(func(x): return x.has_meta("on")).size())]
+	var cv: Sprite2D = quedas[e.s][mini(2, quedas[e.s].filter(func(x): return x.has_meta("on")).size())]
 	cv.set_meta("on", true)
 	cv.modulate = Color(1.7, 0.45, 0.4)
 	var base := cv.scale

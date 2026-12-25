@@ -19,7 +19,7 @@ Os números oficiais estão em `scripts/data.gd`. Se este texto e o código disc
 | Jogadores | 1, contra o computador |
 | Plataformas | Windows e navegador |
 | Tela | Vertical (1080 x 1920), pensada para celular |
-| Duração | Cerca de 5 rodadas por duelo |
+| Duração | Cerca de 7 rodadas por duelo |
 | Conteúdo | 9 heróis, 29 cartas, 3 rivais |
 | Inspirações | Pokémon TCG Pocket (herói em destaque e banco) e Genshin Impact TCG (trocar quem está ativo) |
 
@@ -39,7 +39,7 @@ Os números oficiais estão em `scripts/data.gd`. Se este texto e o código disc
 ## 2. Como uma partida funciona
 
 ### Objetivo
-Derrubar **2 dos 3** heróis inimigos.
+Derrubar **os 3** heróis inimigos. Quem derruba o último vence o duelo. Derrubar 2 não basta.
 
 ### Preparação
 1. Cada lado escolhe 3 heróis. O primeiro começa na frente, os outros dois ficam atrás.
@@ -224,7 +224,6 @@ São três duelos em sequência. Vencer os três dá o título de campeão.
 1. **Título:** Jogar, Coleção, Como jogar, Opções, Sair (Sair não aparece no navegador).
 2. **Monte seu time:** 3 vagas grandes em cima (frente no centro), os 9 heróis no meio e os detalhes embaixo, com as 3 cartas do herói.
    - Tocar em um herói põe na primeira vaga livre, começando pela frente. Tocar de novo tira.
-   - Tocar em quem está em uma vaga de trás troca esse herói com o da frente.
    - O botão Aleatório sorteia os 3. O último time usado já vem montado.
 3. **Tutorial:** não tem tela própria. As aulas acontecem dentro do duelo (ver "Tutorial em jogo", abaixo).
 4. **Duelo.**
@@ -332,31 +331,31 @@ Ilustrações do projeto Soulstones, fundos escuros e desfocados, e molduras na 
 ### Metas
 | Medida | Meta | Hoje |
 |---|---|---|
-| Vitórias de cada herói | 45% a 55% | 42% a 57% |
-| Quem começa vence | 48% a 52% | cerca de 48% |
-| Duração | 5 a 7 rodadas | 5 rodadas |
+| Vitórias de cada herói | 45% a 55% | 32% a 58% |
+| Quem começa vence | 48% a 52% | cerca de 49% |
+| Duração | 5 a 7 rodadas | 6,5 a 7 rodadas (mediana) |
 | Trocas por partida, somando os dois lados | 3 ou mais | pouco mais de 3 |
 | Partidas travadas | 0 | 0 |
 
 As metas são uma proposta para guiar os ajustes. Pode mudá-las.
 
 ### Vitórias por herói
-720 partidas do computador contra ele mesmo, jogando como o segundo rival, com times ao acaso. Margem de uns 3 pontos.
+240 partidas do computador contra ele mesmo (4 grupos de 60), com times ao acaso. Com cerca de 80 partidas por herói, a margem é de uns 5 pontos. Medido com a regra de 3 derrotas para vencer.
 
 | Bonsilf | Estêvão | Lira | Nara | Lucille | Narakayí | Magnus | Mugen | Aiyra |
 |---|---|---|---|---|---|---|---|---|
-| 58% | 52% | 55% | 47% | 48% | 52% | 49% | 42% | 42% |
+| 51% | 42% | 49% | 58% | 53% | 48% | 58% | 32% | 51% |
 
-Com a Fúria na rodada 5, as partidas longas encurtaram: 8 em cada 10 duram de 3,5 a 7 rodadas. Antes iam até 9 ou 10.
+Com a regra de 3 derrotas, as partidas ficaram mais longas: a mediana foi de 5 para 6,5 a 7 rodadas. Com a Fúria na rodada 5, as partidas longas tinham encurtado; a regra nova alongou de novo.
 
 ### O que esses números não dizem
 O computador não é uma pessoa. Antes da mudança de efeitos, Nara vencia 52% nas simulações, mas era sentida como forte demais por quem jogava. **Quando os dois discordam, vale a sensação de quem joga.**
 
 ### Pontos de atenção
-1. **Bonsilf** está no topo. Foi mantida por escolha. Primeiro ajuste a tentar: golpe de 3 para 2.
-2. **Mugen** caiu de 46% para 42% quando o veneno passou a causar dano de uma vez e acabar. Não foi ajustado: decisão do autor.
-3. **Aiyra** está embaixo. Não foi reforçada mais porque antes parecia forte demais.
-4. **Quem começa** melhorou com a Fúria mais cedo e está perto do equilíbrio. Se voltar a cair, possíveis ajustes: 3 gemas no primeiro turno, ou 5 cartas iniciais para os dois.
+1. **Mugen** caiu para 32%, de 42% antes da regra de 3 derrotas (e de 46% antes da mudança do veneno). Está fora da meta. Não foi ajustado: decisão do autor.
+2. **Magnus** e **Nara** estão no topo, com 58%. Estão dentro da meta, mas perto do limite.
+3. **Estêvão** está em 42%. Ainda dentro da meta, mas abaixo da média.
+4. **Quem começa** está perto do equilíbrio, com 49%.
 
 ---
 
@@ -397,6 +396,7 @@ O computador não é uma pessoa. Antes da mudança de efeitos, Nara vencia 52% n
 | Veneno | Antes, perdia 1 por veneno e depois 1 veneno some. Agora perde vida igual ao veneno e todo o veneno some. |
 | Menus e ritmo | Fúria da rodada 9 para a 5. Nova tela de montar o time, com sorteio. Coleção de cartas. Saíram o nome "Linha de Frente" e a tabela de cargas. |
 | Tutorial em jogo | As 5 páginas de texto viraram aulas dentro do duelo, uma por mecânica, com destaque na tela. A consulta ficou em Como jogar. |
+| Vitória | Para vencer é preciso derrubar os 3 heróis do rival, não só 2. As caveiras passaram de 2 para 3. |
 
 ### Ideias recusadas
 | Ideia | Por que não |

@@ -248,7 +248,7 @@ func hurt(p: int, i: int, n: int, kind := "carta", fura := false) -> int:
 	if h[1] <= 0:
 		h[2] = 0; h[3] = 0
 		e({"t": "ko", "s": p, "i": i})
-		if vivos(p).size() <= 1:
+		if vivos(p).size() == 0:
 			winner = 1 - p
 			e({"t": "win", "s": winner})
 		elif i == q.f:

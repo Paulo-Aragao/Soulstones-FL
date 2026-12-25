@@ -74,7 +74,9 @@ func unit() -> void:
 	r.act({"a": "choose", "i": 1}); ok(r.active == 1 and r.pending == -1, "turno continua depois da escolha")
 	r = novo(["narakayi", "aiyra", "lira"], ["narakayi", "lucille", "mugen"])
 	r.s[0].h[0][1] = 1; mao(r, ["ataque_machado"]); r.act({"a": "play", "i": 0}); ok(r.s[0].h[0][1] == 1, "dano proprio nao mata")
-	r.s[1].h[1][1] = 0; r.s[1].h[0][1] = 1; mao(r, ["flecha_comum"]); r.act({"a": "play", "i": 0}); ok(r.winner == 0, "vence com 2 quedas")
+	r.s[1].h[1][1] = 0; r.s[1].h[2][1] = 1; r.s[1].h[0][1] = 1; mao(r, ["flecha_comum"]); r.act({"a": "play", "i": 0}); ok(r.winner == -1, "2 quedas nao vence: falta o 3o")
+	r = novo(["narakayi", "aiyra", "lira"], ["narakayi", "lucille", "mugen"])
+	r.s[1].h[1][1] = 0; r.s[1].h[2][1] = 0; r.s[1].h[0][1] = 1; mao(r, ["flecha_comum"]); r.act({"a": "play", "i": 0}); ok(r.winner == 0, "vence com as 3 quedas")
 	r.turn = 7; ok(r.furia() == 0, "sem furia ate a rodada 4"); r.turn = 8; ok(r.furia() == 1, "furia comeca na rodada 5"); r.turn = 9; ok(r.furia() == 1, "furia igual para os dois"); r.turn = 12; ok(r.furia() == 3, "furia cresce")
 	for id in Data.HEROIS:
 		ok(ResourceLoader.exists("res://assets/heroes/%s.png" % id), "arte " + id)
