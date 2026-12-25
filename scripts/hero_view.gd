@@ -1,0 +1,241 @@
+class_name HeroView
+extends Node2D
+## Carta de heroi em campo. Tamanho base 400x560, centro na origem.
+const TAM := Vector2(400, 560)
+var id := ""
+var lado := 0
+var idx := 0
+var hp := 16
+var carga := 0
+var frente := false
+var morto := false
+var alvo_pos := Vector2.ZERO
+var alvo_esc := 1.0
+var corpo := Node2D.new()
+var arte: Sprite2D
+var mat: ShaderMaterial
+var l_hp: Label
+var l_atk: Label
+var l_ent: HBoxContainer
+var pips_bg: Control
+var ven: Control
+var l_ven: Label
+var ent_c := -1
+const APAGADO := Color(0.42, 0.42, 0.52, 0.9)
+var tag_bg: Control
+var atk_ic: Sprite2D
+var pips: Array[Sprite2D] = []
+var barra: ColorRect
+var fantasma: ColorRect
+var previa: ColorRect
+var aura: Sprite2D
+var escudo: Sprite2D
+var l_esc: Label
+var fase := randf() * TAU
+var cor := Color.WHITE
+var t_prev: Tween
+
+func _init(hid := "lucille", l := 0, i := 0) -> void:
+	id = hid; lado = l; idx = i
+	hp = Data.VIDA
+	cor = Data.cor(id)
+	aura = UI.sprite(UI.glow(), 860, Vector2.ZERO, Color(cor, 0.0))
+	aura.material = UI.aditivo()
+	add_child(aura)
+	var som := UI.sprite(UI.glow(), 620, Vector2(0, 250), Color(0, 0, 0, 0.75))
+	som.scale.y *= 0.35
+	add_child(som)
+	add_child(corpo)
+	arte = Sprite2D.new()
+	arte.texture = load("res://assets/heroes/%s.png" % id)
+	arte.scale = TAM / arte.texture.get_size()
+	mat = ShaderMaterial.new()
+	mat.shader = load("res://shaders/hero.gdshader")
+	mat.set_shader_parameter("cor", cor)
+	arte.material = mat
+	corpo.add_child(arte)
+	var nome := UI.label(Data.HEROIS[id].nome, 40, Color("fff3d6"), UI.titulo(), 12)
+	corpo.add_child(UI.caixa(nome, Rect2(-190, 128, 380, 52)))
+	# barra de vida: rastro branco atras, vida na frente, previa de dano por cima
+	var fb := ColorRect.new(); fb.color = Color(0, 0, 0, 0.8)
+	corpo.add_child(UI.caixa(fb, Rect2(-108, 200, 216, 24)))
+	fantasma = ColorRect.new(); fantasma.color = Color(1.0, 0.85, 0.5)
+	barra = ColorRect.new(); barra.color = Color("e8364a")
+	previa = ColorRect.new(); previa.color = Color(1.5, 1.4, 0.7); previa.visible = false
+	for b in [fantasma, barra, previa]:
+		b.position = Vector2(-104, 204); b.size = Vector2(208, 16)
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		corpo.add_child(b)
+	fb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	corpo.add_child(UI.sprite(UI.tex("gem"), 104, Vector2(-150, 212), Color(0.95, 0.12, 0.2)))
+	corpo.add_child(UI.sprite(UI.tex("gem_frame"), 120, Vector2(-150, 212), Color(1.3, 1.1, 0.8)))
+	l_hp = UI.label(str(hp), 54, Color.WHITE, null, 14)
+	corpo.add_child(UI.caixa(l_hp, Rect2(-210, 176, 120, 70)))
+	atk_ic = UI.sprite(UI.tex("gemicon"), 104, Vector2(150, 212), Color(1.0, 0.72, 0.3))
+	corpo.add_child(atk_ic)
+	l_atk = UI.label("2", 54, Color.WHITE, null, 14)
+	corpo.add_child(UI.caixa(l_atk, Rect2(90, 176, 120, 70)))
+	var fp := UI.painel(Rect2(-104, -290, 208, 74), Color(0.04, 0.05, 0.1, 0.92), Color("ffe04a"))
+	_sem_mouse(fp)
+	corpo.add_child(fp)
+	pips_bg = fp
+	for k in 3:
+		var s := UI.sprite(UI.tex("i_carga"), 60, Vector2(-60 + k * 60, -253), APAGADO)
+		corpo.add_child(s)
+		pips.append(s)
+	tag_bg = Control.new()
+	UI.caixa(tag_bg, Rect2(-200, 256, 400, 136))
+	_sem_mouse(tag_bg)
+	var fa := UI.painel(Rect2(0, 0, 400, 68), Color(0.07, 0.10, 0.20, 0.97), Data.IC_COR.apoia)
+	var fe := UI.painel(Rect2(0, 66, 400, 70), Color(0.17, 0.13, 0.03, 0.97), Data.IC_COR.carga)
+	for f in [fa, fe]: _sem_mouse(f); tag_bg.add_child(f)
+	fa.add_child(UI.linha([["apoia", ""]] + Data.HEROIS[id].ap, Rect2(0, 0, 400, 66), 33))
+	l_ent = UI.linha([], Rect2(0, 0, 400, 68), 37)
+	fe.add_child(l_ent)
+	corpo.add_child(tag_bg)
+	set_entrada(0)
+	ven = Control.new()
+	_sem_mouse(ven)
+	UI.caixa(ven, Rect2(-196, -200, 100, 110))
+	ven.add_child(UI.linha([["veneno", ""]], Rect2(0, 0, 100, 110), 72))
+	l_ven = UI.label("", 44, Color.WHITE, null, 16)
+	ven.add_child(UI.caixa(l_ven, Rect2(34, 48, 80, 70)))
+	ven.visible = false
+	corpo.add_child(ven)
+	escudo = UI.sprite(UI.tex("gem_frame"), 640, Vector2(0, -10), Color(0.5, 0.9, 1.6, 0.0))
+	escudo.material = UI.aditivo()
+	corpo.add_child(escudo)
+	l_esc = UI.label("", 60, Color("aef0ff"), null, 16)
+	corpo.add_child(UI.caixa(l_esc, Rect2(60, 80, 130, 80)))
+
+func _sem_mouse(c: Control) -> void:
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func _process(dt: float) -> void:
+	fase += dt
+	if morto: return
+	corpo.position.y = sin(fase * 1.6) * (6.0 if frente else 3.0)
+	corpo.rotation = sin(fase * 0.9) * 0.008
+	if carga >= Data.CARGA_MAX and not frente:
+		aura.modulate.a = 0.35 + 0.15 * sin(fase * 5.0)
+
+func contem(p: Vector2) -> bool:
+	return not morto and Rect2(-TAM / 2, TAM).has_point(to_local(p))
+
+func set_frente(f: bool) -> void:
+	frente = f
+	tag_bg.visible = not f
+	pips_bg.visible = not f
+	for x in pips: x.visible = not f
+	atk_ic.visible = f; l_atk.visible = f
+	if f: aura.modulate.a = 0.28
+
+func set_veneno(v: int) -> void:
+	ven.visible = v > 0
+	l_ven.text = str(v)
+	if v > 0: _pop(ven, 1.8)
+
+func set_golpe(n: int) -> void:
+	l_atk.add_theme_color_override("font_color", Color("8dff9e") if n > Data.HEROIS[id].golpe else Color.WHITE)
+	if l_atk.text != str(n):
+		l_atk.text = str(n)
+		_pop(l_atk, 1.5)
+
+func set_hp(v: int) -> void:
+	var antes := hp
+	hp = v
+	var w := 208.0 * v / Data.VIDA
+	var t := create_tween()
+	t.tween_property(barra, "size:x", w, 0.12)
+	t.tween_interval(0.35)
+	t.tween_property(fantasma, "size:x", w, 0.4).set_trans(Tween.TRANS_QUAD)
+	var c := create_tween()
+	c.tween_method(func(x: float): l_hp.text = str(roundi(x)), float(antes), float(v), 0.25)
+	_pop(l_hp, 1.7 if v < antes else 1.35)
+	l_hp.add_theme_color_override("font_color", Color("ffd0d0") if v <= 5 else Color.WHITE)
+
+func set_carga(v: int) -> void:
+	for k in 3:
+		var on := k < v
+		pips[k].modulate = Color(1.9, 1.5, 0.35) if on else APAGADO
+		if on and k >= carga: _pop(pips[k], 2.2, 60.0 / 128.0)
+	carga = v
+	if v < Data.CARGA_MAX and not frente: aura.modulate.a = 0.0
+
+## Mostra "raio N > efeito valor" ja com as cargas atuais (e o bonus de Nara).
+func set_entrada(c: int) -> void:
+	if c == ent_c: return
+	var subiu := c > ent_c and ent_c >= 0
+	ent_c = c
+	var e: Array = Data.HEROIS[id].en
+	UI.encher(l_ent, [["entra", ""], ["carga", str(c), Color("ffe88a")], ["vira", ""]] + Data.entrada_ic(id, c), 37 if e.size() < 4 else 33)
+	if subiu: _pop(l_ent, 1.35)
+
+func set_escudo(v: int) -> void:
+	l_esc.text = str(v) if v > 0 else ""
+	var t := create_tween()
+	if v > 0:
+		escudo.scale = Vector2.ONE * 2.2
+		t.set_parallel()
+		t.tween_property(escudo, "modulate:a", 0.75, 0.15)
+		t.tween_property(escudo, "scale", Vector2(3.1, 3.5), 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		_pop(l_esc, 1.8)
+	else:
+		t.tween_property(escudo, "modulate:a", 0.0, 0.2)
+
+func mostrar_previa(novo: int) -> void:
+	if t_prev: t_prev.kill()
+	if morto: return   # quem caiu nao volta a mostrar o HP
+	previa.visible = novo < hp and not morto
+	if previa.visible:
+		previa.position.x = -104 + 208.0 * maxi(0, novo) / Data.VIDA
+		previa.size.x = 208.0 * (hp - maxi(0, novo)) / Data.VIDA
+		l_hp.text = str(maxi(0, novo))
+		l_hp.modulate = Color(1.6, 1.4, 0.5)
+		t_prev = create_tween().set_loops()
+		t_prev.tween_property(previa, "modulate:a", 0.25, 0.25)
+		t_prev.tween_property(previa, "modulate:a", 1.0, 0.25)
+	else:
+		l_hp.text = str(hp)
+		l_hp.modulate = Color.WHITE
+
+func flash(f := 1.0, d := 0.22) -> void:
+	create_tween().tween_method(func(x: float): mat.set_shader_parameter("flash", x), f, 0.0, d)
+
+func realce(on: bool) -> void:
+	var de: float = mat.get_shader_parameter("brilho") if mat.get_shader_parameter("brilho") != null else 0.0
+	create_tween().tween_method(func(x: float): mat.set_shader_parameter("brilho", x), de, 1.0 if on else 0.0, 0.15)
+
+func _pop(n: CanvasItem, e: float, base := 1.0) -> void:
+	n.set("scale", Vector2.ONE * e * base)
+	create_tween().tween_property(n, "scale", Vector2.ONE * base, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func bater(forca: float, dir := Vector2.UP) -> void:
+	flash()
+	corpo.scale = Vector2(1.0 + 0.14 * forca, 1.0 - 0.12 * forca)
+	arte.position = dir * 26 * forca
+	arte.rotation = randf_range(-0.09, 0.09) * forca
+	var t := create_tween().set_parallel().set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	t.tween_property(corpo, "scale", Vector2.ONE, 0.6)
+	t.tween_property(arte, "position", Vector2.ZERO, 0.6)
+	t.tween_property(arte, "rotation", 0.0, 0.6)
+
+func ir(pos: Vector2, esc: float, d := 0.45) -> Tween:
+	alvo_pos = pos; alvo_esc = esc
+	var t := create_tween().set_parallel()
+	t.tween_property(self, "position", pos, d).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(self, "scale", Vector2.ONE * esc, d).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(self, "rotation", 0.0, d)
+	return t
+
+func cair() -> void:
+	morto = true
+	if t_prev: t_prev.kill()
+	previa.visible = false
+	aura.modulate.a = 0.0
+	set_escudo(0)
+	for c in corpo.get_children():
+		if c != arte: create_tween().tween_property(c, "modulate:a", 0.0, 0.3)
+	var t := create_tween()
+	t.tween_method(func(x: float): mat.set_shader_parameter("queima", x), 0.0, 1.0, 1.0)
+	t.tween_callback(hide)   # some por inteiro: nada fica solto na mesa

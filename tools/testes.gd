@@ -1,0 +1,142 @@
+extends SceneTree
+## Godot --headless --path . -s tools/testes.gd -- [partidas]
+var falhas := 0
+func ok(c: bool, n: String) -> void:
+	if not c: falhas += 1; print("FALHOU: ", n)
+func novo(a: Array, b: Array) -> Rules:
+	var r := Rules.new(); r.setup(a, b, 0, 1); r.start(); r.turn = 1
+	r.s[0].gems = 3; r.s[1].hand = [[900, "bencao"]]; return r
+func mao(r: Rules, ids: Array) -> void:
+	r.s[0].hand = []
+	for i in ids: r.uid += 1; r.s[0].hand.append([r.uid, i])
+func _init() -> void:
+	unit(); sim(); quit(1 if falhas > 0 else 0)
+func unit() -> void:
+	var V := Data.VIDA
+	var r := novo(["estevao", "lucille", "magnus"], ["narakayi", "bonsilf", "mugen"])
+	ok(r.golpe(0) == Data.HEROIS.estevao.golpe + 1, "Lucille atras +1")
+	mao(r, ["flecha_comum", "flecha_comum"]); r.act({"a": "play", "i": 0}); ok(r.s[1].h[0][1] == V - 2, "sem bonus antigo de Magnus")
+	r.s[0].h[1][2] = 2; r.act({"a": "swap", "i": 1})
+	ok(r.s[1].h[0][1] == V - 4 and r.s[0].h[1][2] == 0 and r.s[0].f == 1, "Entrada de Lucille")
+	ok(not r.can_swap(), "uma troca por turno")
+	# Magnus: 3a carta compra 1; entrada compra ate 2 e devolve a gema
+	r = novo(["lucille", "magnus", "lira"], ["narakayi", "bonsilf", "lucille"])
+	mao(r, ["flecha_comum", "flecha_comum", "flecha_comum"])
+	r.act({"a": "play", "i": 0}); r.act({"a": "play", "i": 0}); ok(r.s[0].hand.size() == 1, "2 cartas nao compram")
+	r.act({"a": "play", "i": 0}); ok(r.s[0].hand.size() == 1, "3a carta compra 1")
+	r = novo(["lucille", "magnus", "lira"], ["narakayi", "bonsilf", "lucille"])
+	mao(r, []); r.s[0].h[1][2] = 3; r.act({"a": "swap", "i": 1}); ok(r.s[0].hand.size() == 2 and r.s[0].gems == 3, "Magnus entra: compra 2 e +1 gema")
+	# Aiyra: espinhos no golpe, inclusive bloqueado
+	r = novo(["lucille", "bonsilf", "magnus"], ["narakayi", "aiyra", "mugen"])
+	r.act({"a": "end"}); ok(r.s[0].h[0][1] == V - 1 and r.s[1].h[0][1] == V - 2, "espinhos devolvem 1")
+	r = novo(["lucille", "aiyra", "lira"], ["narakayi", "bonsilf", "lucille"])
+	for h in r.s[0].h: h[1] = 6
+	r.s[0].h[1][2] = 2; r.act({"a": "swap", "i": 1}); ok(r.s[0].h[1][1] == 12 and r.s[0].h[0][1] == 6, "Aiyra cura so ela")
+	# espinhos derrubam quem bateu: ele escolhe e o turno passa
+	r = novo(["lucille", "bonsilf", "lira"], ["narakayi", "aiyra", "mugen"])
+	r.s[0].h[0][1] = 1; r.act({"a": "end"}); ok(r.pending == 0 and r.active == 0, "espinhos derrubam atacante")
+	r.act({"a": "choose", "i": 1}); ok(r.active == 1 and r.pending < 0, "turno passa depois")
+	# Nara: 1 no mais fraco de tras ao trocar
+	r = novo(["lucille", "nara", "lira"], ["narakayi", "bonsilf", "lucille"])
+	r.s[1].h[2][1] = 9; r.act({"a": "swap", "i": 2}); ok(r.s[1].h[2][1] == 8, "Nara fere ao trocar")
+	# Estevao: leva 1 no lugar, uma vez
+	r = novo(["lucille", "bonsilf", "lira"], ["narakayi", "estevao", "lucille"])
+	mao(r, ["flechas_duplas"]); r.act({"a": "play", "i": 0}); ok(r.s[1].h[0][1] == V - 3 and r.s[1].h[1][1] == V - 1, "juramento")
+	r = novo(["lucille", "bonsilf", "lira"], ["narakayi", "estevao", "lucille"])
+	r.s[1].h[1][1] = 1; mao(r, ["flecha_comum"]); r.act({"a": "play", "i": 0}); ok(r.s[1].h[0][1] == V - 2 and r.s[1].h[1][1] == 1, "juramento nao mata")
+	# Lira: fim do turno e entrada
+	r = novo(["lucille", "bonsilf", "lira"], ["narakayi", "bonsilf", "lucille"])
+	r.s[0].h[1][1] = 5; r.act({"a": "end"}); ok(r.s[0].h[1][1] == 6, "Lira cura o mais ferido")
+	r = novo(["lucille", "bonsilf", "lira"], ["narakayi", "bonsilf", "lucille"])
+	for h in r.s[0].h: h[1] = 5
+	r.s[0].h[2][2] = 3; r.act({"a": "swap", "i": 2}); ok(r.s[0].h[2][1] == 8 and r.s[0].h[0][1] == 8 and r.s[0].h[1][1] == 5, "Lira cura ela e quem saiu")
+	# Narakayi: queda da gema e carta; entrada que derruba compra 2
+	r = novo(["lucille", "narakayi", "lira"], ["aiyra", "bonsilf", "lucille"])
+	r.s[1].h[0][1] = 2; mao(r, ["flecha_comum"]); r.act({"a": "play", "i": 0}); ok(r.s[0].gems == 3 and r.s[0].hand.size() == 1, "Executor atras")
+	r = novo(["lucille", "narakayi", "lira"], ["aiyra", "bonsilf", "lucille"])
+	r.s[1].h[0][1] = 2; mao(r, []); r.act({"a": "end"}); ok(r.s[0].kept == 1, "queda no golpe guarda a gema")
+	r = novo(["lucille", "narakayi", "lira"], ["aiyra", "bonsilf", "lucille"])
+	r.s[1].h[0][1] = 2; mao(r, []); r.s[0].h[1][2] = 1; r.act({"a": "swap", "i": 1}); ok(r.s[0].hand.size() == 2 and r.s[0].h[1][1] == V, "Executor entra e derruba")
+	# Mugen: veneno 3 -> perde 3, 2, 1; fura escudo; derruba no comeco do turno
+	r = novo(["lucille", "mugen", "lira"], ["aiyra", "bonsilf", "lucille"])
+	r.s[0].h[1][2] = 3; r.act({"a": "swap", "i": 1}); ok(r.s[1].h[0][3] == 2, "poe no maximo 2 de veneno")
+	r.s[1].sh = 9; r.act({"a": "end"}); ok(r.s[1].h[0][1] == V - 2 and r.s[1].h[0][3] == 1, "veneno age no turno do alvo")
+	r = novo(["lucille", "mugen", "lira"], ["bonsilf", "aiyra", "lucille"])
+	r.act({"a": "end"}); ok(r.s[1].h[0][1] == V - 3 and r.s[1].h[0][3] == 0, "golpe envenena 1")
+	r = novo(["lucille", "bonsilf", "lira"], ["bonsilf", "aiyra", "lucille"])
+	r.s[1].h[0][1] = 4; r.s[1].h[0][3] = 3; var m: int = r.s[1].hand.size()
+	r.act({"a": "end"}); ok(r.pending == 1 and r.active == 1, "veneno derruba no comeco do turno")
+	r.act({"a": "choose", "i": 2}); ok(r.pending < 0 and r.s[1].hand.size() == m + 1 and r.s[1].gems == 3, "turno segue depois do veneno")
+	r = novo(["bonsilf", "aiyra", "lira"], ["narakayi", "bonsilf", "mugen"])
+	r.s[1].sh = 5; mao(r, ["golpe_traicoeiro"]); r.act({"a": "play", "i": 0}); ok(r.s[1].h[0][1] == V - 2 and r.s[1].sh == 5, "fura escudo")
+	r = novo(["bonsilf", "aiyra", "lira"], ["narakayi", "lucille", "mugen"])
+	r.s[1].h[0][1] = 3; r.act({"a": "end"}); ok(r.pending == 1 and r.active == 0, "espera escolha apos queda no golpe")
+	r.act({"a": "choose", "i": 1}); ok(r.active == 1 and r.pending == -1, "turno continua depois da escolha")
+	r = novo(["narakayi", "aiyra", "lira"], ["narakayi", "lucille", "mugen"])
+	r.s[0].h[0][1] = 1; mao(r, ["ataque_machado"]); r.act({"a": "play", "i": 0}); ok(r.s[0].h[0][1] == 1, "dano proprio nao mata")
+	r.s[1].h[1][1] = 0; r.s[1].h[0][1] = 1; mao(r, ["flecha_comum"]); r.act({"a": "play", "i": 0}); ok(r.winner == 0, "vence com 2 quedas")
+	r.turn = 16; ok(r.furia() == 1, "furia comeca"); r.turn = 20; ok(r.furia() == 3, "furia cresce")
+	for id in Data.HEROIS:
+		ok(ResourceLoader.exists("res://assets/heroes/%s.png" % id), "arte " + id)
+		for c in Data.HEROIS[id].cartas: ok(Data.CARTAS.has(c), "carta " + c)
+	for c in Data.CARTAS: ok(ResourceLoader.exists("res://assets/cards/%s.png" % c), "arte " + c)
+	# o valor mostrado na faixa de entrada precisa ser igual ao que a regra faz
+	for id in Data.HEROIS:
+		for c in 4:
+			var o: Array = ["lucille", "magnus"].filter(func(x): return x != id)
+			if o.size() < 2: o.append("bonsilf")
+			r = novo([o[0], id, o[1]], ["narakayi", "bonsilf", "mugen"])
+			for h in r.s[0].h: h[1] = 6
+			r.s[1].hand = [[901, "bencao"], [902, "bencao"], [903, "bencao"]]; mao(r, [])
+			r.s[0].h[1][2] = c
+			r.take(); r.act({"a": "swap", "i": 1})
+			var k := {"dano": 0, "cura": 0, "escudo": 0, "compra": 0, "rouba": 0, "veneno": 0}
+			for e in r.take():
+				match e.t:
+					"dmg": if e.s == 1: k.dano += e.n
+					"heal": k.cura = maxi(k.cura, e.n)
+					"shield": k.escudo += e.n
+					"draw": k.compra += 1
+					"steal": k.rouba += 1
+					"poison": k.veneno += e.get("n", 0)
+			var tipo: String = {"tras": "dano", "dreno": "dano"}.get(Data.HEROIS[id].en[0], Data.HEROIS[id].en[0])
+			ok(k[tipo] == Data.entrada_v(id, c), "faixa de %s com %d cargas: mostra %d, faz %d" % [id, c, Data.entrada_v(id, c), k[tipo]])
+	print("testes de regra: ", "OK" if falhas == 0 else "%d falhas" % falhas)
+func partida(a: Array, b: Array, na: int, nb: int, first: int) -> Array:
+	var r := Rules.new(); r.log_on = false; r.setup(a, b, first); r.start()
+	var g := 0; var trocas := 0
+	while r.winner < 0 and g < 600:
+		g += 1
+		var p := r.pending if r.pending >= 0 else r.active
+		var x := AI.choose(r, na if p == 0 else nb)
+		if x.a == "swap": trocas += 1
+		r.act(x)
+		for q in r.s:
+			if q.gems < 0 or q.hand.size() > Data.MAO_MAX: ok(false, "estado invalido")
+		if r.s[0].deck.size() + r.s[0].hand.size() + r.s[0].disc.size() + r.s[1].deck.size() + r.s[1].hand.size() + r.s[1].disc.size() != 40: ok(false, "cartas sumiram"); break
+	return [r.winner, r.turn, trocas]
+func sim() -> void:
+	var args := OS.get_cmdline_user_args()
+	var N := int(args[0]) if args.size() > 0 else 200
+	if args.size() > 1: Data.VIDA = int(args[1])
+	var w := {}; var prim := 0; var tt := []; var tr := 0; var trava := 0
+	for h in Data.HEROIS: w[h] = [0, 0]
+	var t0 := Time.get_ticks_msec()
+	for k in N:
+		var a: Array = Data.ORDEM.duplicate(); a.shuffle(); var b: Array = Data.ORDEM.duplicate(); b.shuffle()
+		a = a.slice(0, 3); b = b.slice(0, 3)
+		var f := k % 2; var x := partida(a, b, 1, 1, f)
+		if x[0] < 0: trava += 1
+		if x[0] == f: prim += 1
+		tt.append(x[1] / 2.0); tr += x[2]
+		for h in a: w[h][1] += 1; w[h][0] += 1 if x[0] == 0 else 0
+		for h in b: w[h][1] += 1; w[h][0] += 1 if x[0] == 1 else 0
+	tt.sort()
+	print("partidas %d travadas %d | quem comeca vence %d%% | rodadas mediana %.1f (%.1f a %.1f) | trocas/partida %.1f | %d ms/partida" % [N, trava, 100 * prim / N, tt[N / 2], tt[N / 10], tt[N * 9 / 10], float(tr) / N, (Time.get_ticks_msec() - t0) / N])
+	for h in w: print("  %s %d%%" % [h, 100 * w[h][0] / maxi(1, w[h][1])])
+	for niv in [[0, 1], [1, 2]]:
+		var v := 0
+		for k in N / 2:
+			var a: Array = Data.ORDEM.duplicate(); a.shuffle(); var b: Array = a.slice(3, 6)
+			if partida(a.slice(0, 3), b, niv[1], niv[0], k % 2)[0] == 0: v += 1
+		print("nivel %d vence nivel %d: %d%%" % [niv[1], niv[0], 200 * v / N])

@@ -1,0 +1,123 @@
+extends Node
+## Teste visual: usa mouse de verdade (eventos injetados) e salva capturas.
+## Godot --path . -- --shots=C:/pasta
+var m
+var n := 0
+func foto(nome: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%02d_%s.png" % [m.shots, n, nome])
+	n += 1
+func seg(t: float) -> void:
+	await get_tree().create_timer(t, true, false, true).timeout
+func mouse(p: Vector2, tipo: int) -> void:   # 0 move, 1 aperta, 2 solta
+	var q: Vector2 = get_viewport().get_screen_transform() * p
+	var e: InputEventMouse
+	if tipo == 0:
+		e = InputEventMouseMotion.new()
+		if apertado: e.button_mask = MOUSE_BUTTON_MASK_LEFT
+	else:
+		e = InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.pressed = tipo == 1
+		apertado = tipo == 1
+	e.position = q; e.global_position = q
+	Input.parse_input_event(e)
+	await get_tree().process_frame
+var apertado := false
+func clica(p: Vector2) -> void:
+	await mouse(p, 0); await mouse(p, 1); await seg(0.06); await mouse(p, 2); await seg(0.1)
+func arrasta(a: Vector2, b: Vector2, parar := "") -> void:
+	await mouse(a, 0); await mouse(a, 1)
+	for k in 10: await mouse(a.lerp(b, (k + 1) / 10.0), 0); await seg(0.02)
+	if parar != "": await seg(0.35); await foto(parar)
+	await mouse(b, 2)
+func _ready() -> void:
+	m = get_parent()
+	if OS.get_cmdline_user_args().has("--rapido"): Sfx.rapido = true
+	if OS.get_cmdline_user_args().has("--macaco"): await macaco(); return
+	m.viu_ajuda = false
+	m.titulo()
+	await seg(1.8); await foto("titulo")
+	await clica(Vector2(540, 1360)); await seg(1.4); await foto("time")
+	await clica(Vector2(700, 1810)); await seg(0.6); await foto("ajuda")
+	for k in 5:
+		await clica(Vector2(540, 1305)); await seg(0.3); if k == 1: await foto("ajuda_faixas")
+	await seg(1.2); await foto("abertura")
+	var b = m.tela
+	if not b is Battle: print("ERRO: luta nao abriu"); get_tree().quit(1); return
+	var jogadas := 0; var trocas := 0; var esc := 0; var fotos := {}
+	var t0 := Time.get_ticks_msec()
+	while not b.fim and Time.get_ticks_msec() - t0 < 88000:
+		await seg(0.05)
+		if b.ocupado:
+			for k in ["TURNO", "x"]: pass
+			if b.atacante and not fotos.has("golpe"): fotos.golpe = 1; await seg(0.36); await foto("golpe")
+			if b.carta_mesa and b.r.active == 1 and not fotos.has("inimigo"): fotos.inimigo = 1; await seg(0.3); await foto("carta_inimiga")
+			continue
+		if not fotos.has('simb'): fotos.simb = 1; b._simbolos(); await seg(0.5); await foto('simbolos'); b.fechar_modal(); await seg(0.2)
+		var x := AI.choose(b.r, 1)
+		if x.a == "choose":
+			esc += 1
+			if not fotos.has("escolha"): fotos.escolha = 1; await seg(0.4); await foto("escolha")
+			await clica(b.hv[0][x.i].position)
+		elif x.a == "play":
+			jogadas += 1
+			var antes: int = b.r.s[0].hand.size()
+			await arrasta(b.mao[x.i].alvo + Vector2(-60 if b.mao.size() > 5 else 0, 0), Vector2(540, 1000), "arrastando" if jogadas == 1 else "")
+			if not b.ocupado and b.r.s[0].hand.size() == antes and not b.fim: print("AVISO: carta nao saiu ", b.mao.size())
+			if jogadas in [2, 4]: await seg(0.55); await foto("impacto")
+		elif x.a == "swap":
+			trocas += 1
+			if trocas == 1:
+				await clica(b.hv[0][x.i].position); await seg(0.4); await foto("detalhe")
+				await clica(Vector2(540, 1188)); await seg(0.55); await foto("entrada")
+			else: await arrasta(b.hv[0][x.i].position, Battle.FRENTE[0], "trocando" if trocas == 2 else "")
+		else:
+			if not fotos.has("mao"): fotos.mao = 1; await mouse(b.mao[0].alvo if b.mao.size() else Vector2.ZERO, 0); await seg(0.4); await foto("mao")
+			await clica(Vector2(870, 1476))
+	await seg(1.4); await foto("fim")
+	await seg(2.5); await foto("resultado")
+	print("luta terminou: ", b.fim, " | vencedor ", b.r.winner, " | cartas ", jogadas, " trocas ", trocas, " escolhas ", esc, " | fps ", Engine.get_frames_per_second())
+	await clica(Vector2(540, 1355)); await seg(1.0)
+	print("botao do resultado abriu nova luta: ", m.tela is Battle and m.tela != b)
+	get_tree().quit()
+
+## Cliques e arrastos aleatorios, pausa e desistencia no meio das animacoes.
+func macaco() -> void:
+	m.viu_ajuda = true
+	Sfx.rapido = true
+	var lutas := 0; var acoes := 0
+	var t0 := Time.get_ticks_msec()
+	var antes = null
+	var quedas := 0; var soltos := 0
+	while Time.get_ticks_msec() - t0 < 60000:
+		if not m.tela is Battle:
+			m.fase = randi() % 3
+			var l: Array = Data.ORDEM.duplicate(); l.shuffle(); m.time = l.slice(0, 3)
+			m.luta(); lutas += 1
+			await seg(1.0)
+		var b = m.tela
+		if not is_instance_valid(b): await seg(0.1); continue
+		acoes += 1
+		var p := Vector2(randf_range(20, 1060), randf_range(200, 1900))
+		if randf() < 0.55: await arrasta(Vector2(randf_range(100, 980), randf_range(1600, 1880)), p)
+		elif randf() < 0.4: await arrasta(Vector2([158, 922].pick_random(), 1146), Vector2(540, 1085))
+		elif randf() < 0.3: await clica(Vector2(870, 1476))
+		else: await clica(p)
+		if is_instance_valid(b) and b is Battle:
+			for c in b.mao:
+				if not is_instance_valid(c): print("ERRO: carta invalida na mao")
+			if not b.ocupado and b.mao.size() != b.r.s[0].hand.size(): print("ERRO: mao da tela difere das regras")
+			if not b.ocupado and b.mao_ini.size() != b.r.s[1].hand.size(): print("ERRO: mao inimiga difere ", b.mao_ini.size(), " ", b.r.s[1].hand.size())
+			if not b.ocupado:
+				for q in 2:
+					if b.r_f[q] != b.r.s[q].f: print("ERRO: frente difere")
+					for i in 3:
+						if b.hv[q][i].morto:
+							quedas += 1
+							if b.hv[q][i].l_hp.modulate.a > 0.01 and b.hv[q][i].is_visible_in_tree(): soltos += 1; print("ERRO: HP solto de quem caiu")
+						if b.hv[q][i].hp != b.r.s[q].h[i][1]: print("ERRO: vida difere")
+						elif b.r.s[q].h[i][3] != (int(b.hv[q][i].l_ven.text) if b.hv[q][i].ven.visible else 0): print("ERRO: veneno difere")
+						elif b.hv[q][i].carga != b.r.s[q].h[i][2]: print("ERRO: carga difere ", b.hv[q][i].id)
+			if randf() < 0.03: b.sair.emit(); await seg(1.0)
+	await foto("macaco")
+	print("macaco: ", lutas, " lutas, ", acoes, " acoes, checagens de herois caidos ", quedas, ", orfaos ", Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	get_tree().quit()
