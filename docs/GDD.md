@@ -1,0 +1,387 @@
+# Soulstones: Linha de Frente
+## Game Design Document
+
+**Situação:** protótipo jogável, em Godot 4.8. **Documento de:** 25/12/2026.
+**Jogar:** https://paulo-aragao.github.io/Soulstones-FL/
+
+Este documento descreve o jogo **como ele está hoje**. Ideias ainda não feitas ficam só na seção 14.
+Os números oficiais estão em `scripts/data.gd`. Se este texto e o código discordarem, vale o código, e o texto deve ser corrigido.
+
+---
+
+## 1. Visão geral
+
+**Em uma frase:** um herói luta na frente, dois juntam força atrás, e a graça é escolher a hora de trocar.
+
+| | |
+|---|---|
+| Gênero | Jogo de cartas tático, duelo 1 contra 1 em turnos |
+| Jogadores | 1, contra o computador |
+| Plataformas | Windows e navegador |
+| Tela | Vertical (1080 x 1920), pensada para celular |
+| Duração | Cerca de 5 rodadas por duelo |
+| Conteúdo | 9 heróis, 29 cartas, 3 rivais |
+| Inspirações | Pokémon TCG Pocket (herói em destaque e banco) e Genshin Impact TCG (trocar quem está ativo) |
+
+### Pilares
+1. **A troca é a estrela.** Esperar dá força, mas esperar demais custa um herói. As outras regras existem para tornar essa escolha interessante.
+2. **Tudo à vista.** Efeitos, cargas e dano previsto aparecem na tela. O jogador pensa no que fazer, não no que o texto quer dizer.
+3. **Poucas regras, muitas combinações.** O time de 3 define os poderes e também o baralho.
+4. **Cada ação tem peso.** Som, tremor, luz e pausa crescem junto com o impacto.
+
+### O que o jogo não é
+- Não tem fase de defesa nem resposta no turno do outro. Quem protege são os heróis e o escudo.
+- Não tem informação escondida além da mão e do baralho.
+- Não tem montagem de baralho carta por carta.
+
+---
+
+## 2. Como uma partida funciona
+
+### Objetivo
+Derrubar **2 dos 3** heróis inimigos.
+
+### Preparação
+1. Cada lado escolhe 3 heróis. O primeiro começa na frente, os outros dois ficam atrás.
+2. O baralho tem **20 cartas**: 2 cópias das 3 cartas de cada herói, mais 1 Recompensa e 1 Bússola de Calico.
+3. Quem começa é sorteado. Quem começa compra 4 cartas, o outro compra 5.
+4. Todo herói tem **16 de vida**.
+
+### O turno
+**Começo (automático)**
+1. O escudo que sobrou do seu lado some.
+2. Você recebe **3 gemas**, mais as guardadas.
+3. O veneno age nos seus heróis.
+4. Cada herói seu que está atrás ganha **1 carga**, até 3.
+5. Você compra 1 carta.
+
+**Ações (na ordem que quiser)**
+- Jogar cartas, pagando o custo em gemas.
+- **Trocar** o herói da frente: 1 gema, uma vez por turno.
+
+**Fim (botão ATACAR)**
+1. O herói da frente dá o **golpe** no herói da frente inimiga.
+2. Agem os efeitos de fim de turno.
+3. Gemas que sobraram somem.
+
+### Regra de quem começa
+No primeiro turno da partida, quem começa recebe só 2 gemas e não dá o golpe.
+
+### Fúria
+A partir da rodada 9, o golpe da frente cresce 1 por rodada, para os dois lados. Existe para que nenhuma partida fique sem fim.
+
+---
+
+## 3. Recursos
+
+| Recurso | Como ganha | Limite | Para que serve |
+|---|---|---|---|
+| **Gema** | 3 por turno | Some no fim do turno | Pagar cartas e a troca |
+| **Carga** | 1 por turno atrás, e por algumas cartas | 3 por herói | Fortalecer a Entrada |
+| **Carta** | 1 por turno, e por efeitos | 8 na mão | Atacar, curar, proteger, comprar |
+| **Vida** | Começa em 16 | 16 | Em zero, o herói cai |
+
+- Com a mão cheia, a compra não acontece: a carta continua no baralho.
+- Quando o baralho acaba, o descarte é embaralhado e vira o novo baralho.
+
+---
+
+## 4. A troca e a Entrada
+
+É o centro do jogo.
+
+- Cada herói tem um **Apoio**, que vale enquanto ele está vivo e atrás, e uma **Entrada**, que acontece quando ele vai para a frente.
+- A Entrada gasta **todas** as cargas do herói. Quanto mais cargas, mais forte.
+- Quem sai da frente vai para trás e volta a juntar carga.
+
+**Quando o herói da frente cai**, o dono escolhe quem entra. Essa entrada é grátis, não conta como a troca do turno e **também dispara a Entrada**, com as cargas que ele tiver.
+
+### Por que a escolha é interessante
+| Trocar agora | Esperar |
+|---|---|
+| Salva um herói ferido | A Entrada fica mais forte |
+| Muda quem dá o golpe | Mantém o Apoio de quem está atrás |
+| Custa 1 gema, ou seja, uma carta barata a menos | O herói da frente continua apanhando |
+
+---
+
+## 5. Efeitos
+
+| Efeito | Regra exata |
+|---|---|
+| **Dano** | Acerta a frente inimiga. O escudo segura primeiro. |
+| **Dano atrás** | Acerta quem tem menos vida no banco. O escudo não protege o banco. |
+| **Escudo** | Protege só quem está na frente. Fica até o começo do seu próximo turno e some se a frente cair. Se você trocar, ele passa para quem entrou. |
+| **Ignora escudo** | O dano passa direto, sem gastar o escudo. |
+| **Cura** | Nunca passa de 16. Cartas de cura curam a frente. |
+| **Carga (carta)** | +1 para cada herói seu que está atrás. |
+| **Você perde vida** | Sai do seu herói da frente. Nunca derruba: ele fica com pelo menos 1. |
+| **Veneno** | No começo do turno do dono, o herói perde 1 por veneno, e depois 1 veneno some. Escudo não protege. Continua no herói mesmo se ele for para trás. |
+| **Espinho** | Devolve dano a quem deu o golpe. O escudo do atacante pode segurar. |
+| **Roubar carta** | Carta ao acaso da mão inimiga vai para a sua. |
+| **Descartar** | Carta ao acaso da mão inimiga vai para o descarte dela. |
+
+**Exemplo de veneno:** com 2 de veneno, o herói perde 2 no próximo turno dele e 1 no seguinte.
+
+### Casos especiais
+- Dano que sobra depois de derrubar um herói se perde.
+- Se o golpe derruba a frente inimiga, veneno de Mugen e espinho de Aiyra não agem naquele golpe.
+- Efeitos de golpe e espinho funcionam mesmo se o escudo segurar todo o dano.
+- Gema ganha fora do seu turno, ou depois do golpe, fica para o turno seguinte.
+- O espinho e o veneno podem derrubar um herói no turno do próprio dono.
+
+---
+
+## 6. Heróis
+
+`n` é o número de cargas na hora de entrar.
+
+| Herói | Reino | Golpe | Apoio (atrás) | Entrada | Papel |
+|---|---|---|---|---|---|
+| **Lucille** | Rubi | 2 | O golpe da frente causa +1 | `n` de dano | Pressão constante |
+| **Aiyra** | Esmeralda | 2 | Quem dá o golpe na sua frente leva 1 | Cura 2 + 2`n`, só nela | Resistência |
+| **Nara** | Esmeralda | 3 | Quando você troca, 1 de dano no mais fraco de trás | `n` de dano no mais fraco de trás | Caçar o banco |
+| **Magnus** | Diamante | 2 | A 3ª carta do turno compra 1 | Compra `n`, até 2, e ganha 1 gema | Turnos longos |
+| **Estêvão** | Topázio | 1 | Uma vez por turno, leva 1 de dano no lugar da frente | 2`n` de escudo | Proteção |
+| **Lira** | Topázio | 2 | No fim do turno, cura 1 do mais ferido | Cura `n` nela e em quem saiu | Sustentação |
+| **Narakayí** | Ametista | 2 | Quando um inimigo cai, ganha 1 gema e compra 1 | 1 + `n` de dano; se derrubar, compra 2 | Finalizar |
+| **Mugen** | Ametista | 1 | O golpe da frente põe 1 de veneno | `n` de veneno, até 2 | Dano que ignora escudo |
+| **Bonsilf** | Safira | 3 | Se sobrar gema, guarda 1 | Rouba 1 carta; com 3 cargas, rouba 2 | Recursos |
+
+**Detalhes**
+- Nara: o Apoio só vale na troca paga, não quando um herói cai. Ele também vale quando é ela que sai da frente. Sem ninguém no banco inimigo, a Entrada acerta a frente.
+- Estêvão: não protege quando está com 1 de vida.
+- Magnus: a gema paga a própria troca, se ela foi paga.
+
+---
+
+## 7. Cartas
+
+| Carta | Herói | Reino | Custo | Efeito |
+|---|---|---|---|---|
+| Flecha Comum | Lucille | Rubi | 1 | 2 de dano |
+| Flechas Duplas | Lucille | Rubi | 2 | 2 de dano, 2 vezes |
+| Arsenal Oculto | Lucille | Rubi | 1 | Compra 2 |
+| Chicote Feroz | Aiyra | Esmeralda | 1 | 2 de dano |
+| Muro de Espinhos | Aiyra | Esmeralda | 2 | 2 de dano; escudo 3 |
+| Bênção da Floresta | Aiyra | Esmeralda | 1 | Cura 3 |
+| Espírito Felino | Nara | Esmeralda | 2 | 3 de dano; 2 no mais fraco de trás |
+| Energia Espiritual | Nara | Esmeralda | 1 | 1 de dano; cura 2 |
+| Sabedoria da Selva | Nara | Esmeralda | 1 | Compra 1; +1 carga em quem está atrás |
+| Esfera de Energia | Magnus | Diamante | 1 | 1 de dano; compra 1 |
+| Explosão Galáctica | Magnus | Diamante | 3 | 7 de dano |
+| Barreira Arcana | Magnus | Diamante | 1 | Escudo 3 |
+| Corte Justo | Estêvão | Topázio | 2 | 4 de dano |
+| Prece de Proteção | Estêvão | Topázio | 1 | Cura 1; escudo 2 |
+| Martelo Divino | Estêvão | Topázio | 3 | 5 de dano; escudo 2 |
+| Luz da Fé | Lira | Topázio | 1 | Cura 3 |
+| Onda de Luz | Lira | Topázio | 2 | 3 de dano; cura 2 |
+| Prece de Fé | Lira | Topázio | 1 | 1 de dano; +1 carga em quem está atrás |
+| Ataque de Machado | Narakayí | Ametista | 1 | 3 de dano; você perde 1 de vida |
+| Tormenta das Trevas | Narakayí | Ametista | 2 | 2 de dano na frente e 1 em cada um atrás |
+| Ataque Violento | Narakayí | Ametista | 3 | 8 de dano; você perde 2 de vida |
+| Golpe Sombrio | Mugen | Ametista | 2 | 3 de dano; cura 2 |
+| Corvo das Trevas | Mugen | Ametista | 1 | 1 de dano; inimigo perde 1 carta |
+| Sacrifício Negro | Mugen | Ametista | 0 | Compra 2; você perde 2 de vida |
+| Golpe Traiçoeiro | Bonsilf | Safira | 1 | 2 de dano, ignora escudo |
+| Tesouro do Mar | Bonsilf | Safira | 0 | +1 gema |
+| Revólver de Dieu | Bonsilf | Safira | 2 | 4 de dano |
+| Recompensa | todos | Neutro | 1 | Compra 2 |
+| Bússola de Calico | todos | Neutro | 1 | Compra 1; +1 carga em quem está atrás |
+
+As neutras entram uma vez em todo baralho. Cada uma das outras entra duas vezes, junto com o seu herói.
+
+### Régua usada para criar cartas
+Referência tirada das cartas atuais, não uma regra fixa:
+
+| Custo | Dano puro | Uso comum |
+|---|---|---|
+| 0 | - | Troca um recurso por outro |
+| 1 | 2 (3 se você perder 1 de vida) | Ou cura 3, escudo 3, compra 2 |
+| 2 | 4 | Ou 3 de dano mais um efeito pequeno |
+| 3 | 7 (8 se você perder 2 de vida) | Ou 5 de dano mais escudo 2 |
+
+---
+
+## 8. Progresso e rivais
+
+São três duelos em sequência. Vencer os três dá o título de campeão.
+
+| Ordem | Rival | Time | Como joga |
+|---|---|---|---|
+| 1 | Patrulha do Bosque | Aiyra, Lucille, Nara | Erra de propósito: 30% das jogadas são ao acaso |
+| 2 | Ordem do Sol | Estêvão, Lira, Magnus | Joga bem o próprio turno |
+| 3 | Corte da Noite | Narakayí, Mugen, Bonsilf | Joga bem e evita deixar a frente em perigo |
+
+- Perder permite revanche contra o mesmo rival, com o mesmo time ou outro.
+- Desistir ou voltar ao menu recomeça do primeiro rival.
+- O jogo guarda o último time, se o tutorial foi visto e as opções. **Não** guarda em qual rival você parou.
+
+---
+
+## 9. Telas
+
+1. **Título:** Jogar, Como jogar, Opções, Sair (Sair não aparece no navegador).
+2. **Monte seu time:** os 9 heróis. A ordem do toque define quem começa na frente.
+3. **Tutorial:** 5 páginas curtas, na primeira vez.
+4. **Duelo.**
+5. **Resultado:** próximo duelo ou revanche, mudar o time, menu.
+
+Durante o duelo, a pausa tem opções, lista de símbolos e desistir.
+
+### Organização do duelo
+| Área | O que tem |
+|---|---|
+| Topo | Pausa, nome do rival, gemas, quedas e mão do inimigo |
+| Metade de cima | Time inimigo: frente no centro, banco dos lados |
+| Metade de baixo | Seu time, espelhado |
+| Abaixo do time | Suas gemas, suas quedas e o botão ATACAR |
+| Base | Sua mão em leque |
+
+### Controles
+| Ação | Gesto |
+|---|---|
+| Jogar carta | Arrastar para cima, ou tocar duas vezes |
+| Trocar | Arrastar um herói de trás até a frente |
+| Ver um herói | Tocar nele |
+| Terminar o turno | Botão ATACAR |
+| Tela cheia no computador | F11 |
+
+---
+
+## 10. Clareza das informações
+
+- **Bandeira azul:** Apoio, o que ele dá agora.
+- **Seta amarela:** Entrada, já com o valor das cargas atuais.
+- **Raio amarelo:** carga. **Hexágono azul:** gema. As formas são diferentes de propósito.
+- **Prévia de dano:** a barra do inimigo pisca e mostra quanto ele vai perder antes de confirmar.
+- **Etiqueta da troca:** ao arrastar um herói, aparecem o custo e o resultado.
+- **Tabela do herói:** quanto vale a Entrada com 0, 1, 2 e 3 cargas.
+- **Golpe verde:** está maior que o normal do herói.
+- **Botão ATACAR pulsando:** não há mais nada que você possa pagar.
+- **Bordas vermelhas:** seu herói da frente tem 4 de vida ou menos.
+- **Cartas:** ícone e número grandes; o texto só aparece na carta ampliada.
+
+---
+
+## 11. Sensação de jogo
+
+| Momento | Resposta |
+|---|---|
+| Passar por uma carta | Ela cresce, as vizinhas abrem espaço, som curto |
+| Jogar carta | Voa ao centro, brilha na cor do reino e se desfaz; cartas seguidas mostram COMBO |
+| Golpe | Recuo, avanço, batida, corte de luz, tremor e uma pausa curta no tempo |
+| Dano | Número, tremor e partículas crescem com o valor |
+| Entrada | Salto à frente, uma nota por carga, onda na tela |
+| Queda | Câmera lenta, a carta queima e some |
+| Vitória | Confete e faixa |
+
+Tremor pode ser desligado, e há um modo de animações rápidas. Som e música têm volumes separados.
+
+---
+
+## 12. Mundo, arte e som
+
+### Reinos no jogo
+| Pedra | Reino | Ideia | Cor |
+|---|---|---|---|
+| Rubi | Rhedoria | Povo trabalhador e resistente | Vermelho |
+| Esmeralda | Sylvanor | Vida em harmonia com a floresta | Verde |
+| Diamante | Crystalion Arcadia | Magia e ciência avançadas | Azul-claro |
+| Topázio | Sandaurelis | Fé, templários e clero | Dourado |
+| Safira | Abylmar | Navegação, comércio e pirataria | Azul |
+| Ametista | Frostbane | Magia mística e profana | Roxo |
+
+### Heróis na história
+O fio que liga as histórias é o roubo da **Joia da Alma**, que empurra os reinos para a guerra. O jogo ainda não conta nada disso.
+
+- **Lucille:** caçadora de 17 anos que sustenta a família com o arco.
+- **Aiyra:** nascida de uma flor sagrada, protege a floresta e teme os templários de Topázio.
+- **Magnus:** mago nobre do Conselho Diamante, orgulhoso e ambicioso.
+- **Narakayí:** feiticeiro que voltou do exílio e hoje governa Ametista.
+- **Estêvão:** paladino de 19 anos, criado pela igreja, que descobre um plano sujo dentro dela.
+- **Bonsilf:** capitã pirata de 28 anos que finge ajudar na guerra para roubar a Joia. O arquivo de história escreve "Bonnsif": **definir a grafia oficial.**
+- **Nara, Lira e Mugen:** não aparecem no arquivo de história do projeto. **A escrever.**
+
+### Arte
+Ilustrações do projeto Soulstones, fundos escuros e desfocados, e molduras na cor do reino. O destaque é sempre do herói da frente. Títulos na fonte Cinzel.
+
+### Som
+23 arquivos criados por código: 21 efeitos e 2 músicas. São **provisórios**.
+
+---
+
+## 13. Equilíbrio
+
+### Metas
+| Medida | Meta | Hoje |
+|---|---|---|
+| Vitórias de cada herói | 45% a 55% | 40% a 58% |
+| Quem começa vence | 48% a 52% | cerca de 45% |
+| Duração | 5 a 7 rodadas | 5 rodadas |
+| Trocas por partida, somando os dois lados | 3 ou mais | cerca de 4 |
+| Partidas travadas | 0 | 0 |
+
+As metas são uma proposta para guiar os ajustes. Pode mudá-las.
+
+### Vitórias por herói
+720 partidas do computador contra ele mesmo, jogando como o segundo rival, com times ao acaso. Margem de uns 3 pontos.
+
+| Bonsilf | Estêvão | Lira | Magnus | Nara | Narakayí | Lucille | Mugen | Aiyra |
+|---|---|---|---|---|---|---|---|---|
+| 58% | 52% | 52% | 52% | 50% | 48% | 47% | 47% | 40% |
+
+### O que esses números não dizem
+O computador não é uma pessoa. Antes da mudança de efeitos, Nara vencia 52% nas simulações, mas era sentida como forte demais por quem jogava. **Quando os dois discordam, vale a sensação de quem joga.**
+
+### Pontos de atenção
+1. **Bonsilf** está no topo. Foi mantida por escolha. Primeiro ajuste a tentar: golpe de 3 para 2.
+2. **Aiyra** está embaixo. Não foi reforçada mais porque antes parecia forte demais.
+3. **Quem começa** tem uma pequena desvantagem. Possíveis ajustes: 3 gemas no primeiro turno, ou 5 cartas iniciais para os dois.
+
+---
+
+## 14. Próximos passos
+
+### Perguntas em aberto
+- O veneno é fácil de entender e divertido?
+- Aiyra ainda vale um lugar no time?
+- A troca dá vontade de usar, ou parece obrigação?
+- Três rivais bastam para medir se o jogo prende?
+
+### Pendências conhecidas
+- Jogar em celular de verdade: toque, tamanho do texto e fluidez.
+- Ouvir e refazer os sons.
+- Conferir a licença dos 24 ícones de cartas que vieram de pacotes prontos.
+- A lista de símbolos ainda mostra "Causa dano e cura", que nenhum efeito usa mais.
+- Guardar em qual rival o jogador parou.
+
+### Ideias para depois (nada disto está decidido)
+- Mais heróis: Rubi, Diamante e Safira só têm um cada.
+- Bônus por juntar heróis do mesmo reino.
+- Caminho com recompensas entre os duelos.
+- Duelo contra outra pessoa.
+
+---
+
+## 15. Histórico do design
+
+| Etapa | O que mudou |
+|---|---|
+| Debate inicial | Três designers propuseram 6 ideias. Ficou a base: 1 na frente, 2 atrás juntando carga, troca com Entrada. |
+| Primeira versão | Vida de 12 para 16, porque as partidas acabavam cedo. Entrou a Fúria. |
+| Clareza | Cargas viraram raios. Entraram faixas de Apoio e Entrada, etiqueta da troca e símbolos. |
+| Votação | Sete heróis ganharam efeitos novos. Lucille e Bonsilf ficaram como estavam. |
+| Ajuste | Golpes de 6 heróis mudaram, a cura de Aiyra subiu e o veneno de Mugen ganhou limite de 2. |
+| Versão web | Publicada no GitHub Pages. |
+
+### Ideias recusadas
+| Ideia | Por que não |
+|---|---|
+| Troca grátis | Trocar todo turno seria sempre o melhor, sem pensar |
+| Banco escondido | Viraria sorte em vez de estratégia |
+| Carta que ataca e também defende | Quem protege agora são os heróis |
+| Entrada de Nara com dano fixo | Era boa até sem carga, e tirava o sentido de esperar |
+| Aiyra curando o time todo | Deixava o time difícil demais de derrubar |
+
+O registro técnico das decisões está em `AGENTS.md`.

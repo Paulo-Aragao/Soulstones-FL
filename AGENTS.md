@@ -1,0 +1,165 @@
+# AGENTS.md: guia para agents
+
+Leia antes de mexer no projeto. As regras e intenções do jogo estão em [docs/GDD.md](docs/GDD.md).
+
+## Resumo
+Jogo de cartas 1x1 contra o computador, em **Godot 4.8 / GDScript**, tela vertical 1080x1920. Um herói na frente, dois atrás juntando carga, e trocar na hora certa é o centro do jogo.
+
+- **Autor:** uma pessoa, sozinha, que escreve em português do Brasil. Fale simples, sem jargão, com exemplos.
+- **Idioma:** textos do jogo em português com acento. Código e comentários em português **sem** acento.
+- **Tudo é montado por código.** A única cena é `main.tscn`, um nó com `scripts/main.gd`. Não procure cenas de carta ou herói.
+
+## Mapa
+| Arquivo | Papel | Pode depender de |
+|---|---|---|
+| `scripts/data.gd` (`Data`) | Todos os números e textos de heróis, cartas, rivais e ícones | nada |
+| `scripts/rules.gd` (`Rules`) | Regras puras. Sem nada visual | `Data` |
+| `scripts/ai.gd` (`AI`) | Escolhe jogadas simulando cópias das regras | `Rules`, `Data` |
+| `scripts/battle.gd` (`Battle`) | Tela do duelo: entrada do jogador e animação dos eventos | todos |
+| `scripts/hero_view.gd` (`HeroView`) | Desenho de um herói, 400x560, centro na origem | `UI`, `Data` |
+| `scripts/card_view.gd` (`CardView`) | Desenho de uma carta, 280x392 | `UI`, `Data` |
+| `scripts/fx.gd` (`FX`) | Partículas, números, orbes, tremor, pausa no tempo | `UI`, `Sfx` |
+| `scripts/ui.gd` (`UI`) | Peças: `label`, `caixa`, `painel`, `botao`, `linha` (ícones), `sprite`, `glow` | `Sfx`, `Data` |
+| `scripts/telas.gd` (`Telas`) | Opções, símbolos e páginas do tutorial | `UI`, `Sfx`, `Data` |
+| `scripts/main.gd` | Troca de telas, progresso e save | todos |
+| `scripts/sfx.gd` (`Sfx`, autoload) | Sons, música e opções | nada |
+| `shaders/` | `hero` (moldura, clarão, queima), `fundo`, `post` (tela inteira) | |
+
+**Regra de ouro: `data`, `rules` e `ai` nunca conhecem a tela.** É isso que permite testar sem janela e simular centenas de partidas.
+
+## Como uma jogada acontece
+```
+toque -> Battle._agir({"a": "play", "i": 0})
+      -> Rules.act()          muda o estado todo na hora e grava eventos em `ev`
+      -> Battle.tocar(take()) toca os eventos um a um, com await
+      -> Battle._seguir()     devolve a vez ao jogador ou chama a IA
+```
+O estado das regras já está no **fim** da ação enquanto a tela ainda anima o começo. Por isso:
+- Durante a animação, use os dados do **evento** (`e.hp`, `e.v`), não `r.s`.
+- Quem está na frente **na tela** é `r_f[lado]`. Nas regras é `r.s[lado].f`.
+- `ocupado` bloqueia o jogador enquanto anima.
+
+### Estado (`Rules.s[lado]`, 0 = jogador, 1 = rival)
+| Campo | Conteúdo |
+|---|---|
+| `h` | 3 heróis: `[id, vida, carga, veneno]` |
+| `f` | índice de quem está na frente |
+| `deck`, `hand`, `disc` | cartas `[uid, id]` |
+| `gems`, `kept` | gemas agora, e guardadas para o próximo turno |
+| `sh` | escudo do lado |
+| `swapped`, `jura`, `n` | já trocou, Estêvão já protegeu, cartas jogadas no turno |
+
+Fora de `s`: `turn` (cada turno de um lado conta 1), `active`, `pending` (lado que precisa escolher quem entra, ou -1), `winner` (ou -1).
+
+### Ações
+`play {i}` (índice na mão), `swap {i}`, `choose {i}` (após uma queda), `end`. Use sempre `actions()` para saber o que é permitido: `act()` não confere.
+
+### Fila de passos
+O começo e o fim do turno são passos em `fila` (`veneno`, `comeca` / `golpe`, `lira`, `passa`), executados por `_run()`. Se alguém cai, `pending` pausa a fila, e `choose` continua de onde parou. **Efeito novo de começo ou fim de turno deve entrar como passo**, senão se perde quando há uma queda no meio.
+
+### Eventos
+`turn draw charge gems play played strike dmg heal poison shield passive enter entered ko pending win furia steal discard full reshuffle`
+
+`dmg.k` diz a origem: `carta golpe magia veneno espinho juramento si`. Veneno e `si` ignoram escudo e Estêvão.
+
+## Receitas
+
+### Mudar um número
+Só em `data.gd`. **Atenção:** os valores da Entrada existem em dois lugares: a lista `en` em `data.gd` (o que a tela mostra) e a conta em `Rules.enter()` (o que acontece). Mude os dois e também o texto. `testes.gd` confere quase todos: compara a lista com o efeito real de cada herói, de 0 a 3 cargas.
+
+### Criar uma carta
+1. Entrada em `Data.CARTAS`, com efeitos que já existem.
+2. Imagem `assets/cards/<id>.png`, 400x300.
+3. Colocar o id em `cartas` de um herói.
+
+Para um efeito novo: tratar em `Rules.play()`, `Data.texto()` e `Data.icones()`, com ícone em `tools/gerar_icones.py`, cor em `IC_COR` e linha em `SIMBOLOS`.
+
+### Criar um herói
+1. `Data.HEROIS` e `Data.ORDEM`. Campos `ap` (ícones do Apoio), `en` (`[ícone, [valores de 0 a 4 cargas], sufixo, extras]`), `apoio`, `entrada`, `cartas`.
+2. Apoio: usar `atras(lado, "id")` no ponto certo de `rules.gd` e emitir `passive`.
+3. Entrada: caso em `Rules.enter()`.
+4. Imagem `assets/heroes/<id>.png`, 640x896.
+5. Testes em `tools/testes.gd` e uma simulação.
+6. A tela de escolha comporta 9 heróis. Com mais, precisa ser redesenhada.
+
+### Criar um evento
+Emitir com `e({"t": ...})` nas regras e tratar em `Battle._ev()`. Evento sem tratamento é ignorado em silêncio.
+
+## Testar
+Nos comandos, `$G` é `/c/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_console.exe`, no Git Bash, dentro da pasta do projeto.
+
+| O quê | Comando | Tempo |
+|---|---|---|
+| Regras e poucas partidas | `$G --headless --path . -s tools/testes.gd -- 4` | segundos |
+| Equilíbrio, 8 processos | `bash tools/sim.sh 90` (720 partidas) | cerca de 1 min |
+| HP de herói caído | `$G --headless --path . -s tools/teste_queda.gd` | segundos |
+| Luta completa com mouse simulado e fotos | `bash tools/rodar.sh C:/pasta --rapido --fase=0` | 1 a 2 min |
+| Cliques ao acaso | `bash tools/rodar.sh C:/pasta --macaco` | 1 min |
+
+- **Imagem nova ou clone novo:** rode antes `$G --headless --path . --import`.
+- **Guarde o save antes dos testes com janela** e devolva depois. Eles gravam em `%APPDATA%\Godot\app_userdata\Soulstones - Linha de Frente\jogo.cfg`, o mesmo arquivo de quem joga.
+- Olhe as fotos. Vários erros deste projeto só apareceram nelas.
+- `rodar.sh` apaga os `.png` da pasta indicada. Use uma pasta temporária.
+- Mudou efeito ou número? Rode a simulação e compare com a tabela da seção 13 do GDD. A margem é de uns 3 pontos, então não corrija diferença de 1 ou 2.
+- Mensagens `leaked`, `RID` e `Unreferenced static string` no fechamento do Godot são ruído conhecido.
+
+## Versão web
+```
+$G --headless --path . --export-release "Web" build/web/index.html
+```
+- Precisa de `modelo_web/web_nothreads_release.zip`, que fica fora do Git. É o arquivo de mesmo nome dentro do pacote oficial de modelos de exportação do Godot 4.8.
+- **Sem threads** de propósito: o GitHub Pages não envia os cabeçalhos que a versão com threads exige.
+- O jogo pronto vai para o ramo `gh-pages`, que contém só os arquivos de `build/web` e um `.nojekyll`. Enviar para lá **publica na hora**.
+- Na web o desenho usa o modo Compatibility, que mistura cores de outro jeito. `post` e `hero` têm um trecho `#if CURRENT_RENDERER == RENDERER_COMPATIBILITY` que corrige isso. Confira os dois modos ao mexer em cor. Para ver o modo da web no computador: `$G --rendering-method gl_compatibility --path .`
+- Não meça velocidade em um painel de navegador escondido: ele limita os quadros e o resultado engana.
+
+## Armadilhas de GDScript já encontradas
+- Lambda copia a variável local quando é criada. Para usar algo que só existirá depois, guarde em uma lista: `var b := []` e `b[0]`.
+- `:=` falha com valor vindo de `Dictionary` ou `Array` sem tipo. Escreva o tipo: `var h: Array = ...`.
+- `create_tween()` só funciona com o nó já na árvore. `main.ir(n)` é aguardado antes de montar os filhos por isso.
+- `HeroView` se monta em `_init`; `CardView`, em `_ready`.
+- Script rodado com `-s` não enxerga `Sfx` ao compilar. Carregue a tela com `load()` depois de um quadro, como em `teste_queda.gd`.
+- Pausa de impacto mexe em `Engine.time_scale`. Relógio que não pode parar usa `create_timer(t, true, false, true)`.
+- Herói com `morto = true` não pode voltar a aparecer. Função que muda a cor de todos os heróis precisa conferir isso.
+
+## Decisões e motivos
+| Decisão | Motivo |
+|---|---|
+| Regras separadas da tela, com eventos | Testar sem janela, e a IA usa as mesmas regras do jogo |
+| Prévia de dano joga em uma cópia das regras | Nunca discorda do resultado real |
+| IA simula só o próprio turno, em cópias com os baralhos embaralhados | Rápida, e não usa a ordem real das cartas |
+| Dificuldade pela qualidade da jogada, não por vida ou gemas extras | O rival segue as mesmas regras que o jogador |
+| Tudo montado por código | Protótipo rápido, fácil de mudar por texto. Se o projeto crescer, vale passar telas para cenas |
+| Vida 16 | Com 12, as partidas acabavam cedo demais |
+| Fúria na rodada 9 | Garante que toda partida termine |
+| Trocar custa 1 gema, uma vez por turno | De graça, trocar sempre seria a melhor jogada |
+| Raio para carga, hexágono para gema | Quando eram parecidos, confundiam |
+| Entradas quase sempre dependem da carga | Valor fixo alto tirava o sentido de esperar |
+| Veneno da Entrada de Mugen limitado a 2 | Sem limite, Mugen chegou a 62% de vitórias |
+| Golpes de Nara 3; Aiyra e Lira 2; Narakayí 2; Mugen e Estêvão 1 | Ajuste por simulação depois da votação dos efeitos |
+| Bonsilf e Lucille sem mudança | Escolha do autor na votação |
+| Sons criados por código | Não havia sons no projeto. São provisórios |
+
+**Efeitos de herói são decididos pelo autor.** Proponha opções e espere a escolha. Ajuste de número para equilibrar pode ser feito, desde que avisado.
+
+## Cuidados
+- **O repositório é público.** Não coloque nome de pessoa, e-mail, caminho de usuário nem documento interno.
+- Commit e envio só quando o autor pedir. Confira o autor do commit: aqui se usa o e-mail anônimo do GitHub.
+- Os ícones de 24 cartas vêm de pacotes prontos, com licença a conferir. Não adicione outros sem saber a licença.
+- `tools/preparar_assets.py` só funciona no computador do autor: lê as artes originais fora deste repositório e nunca deve alterá-las.
+- `gerar_icones.py`, `gerar_sons.py` e `preparar_assets.py` **sobrescrevem** arquivos em `assets/`.
+
+## Dívidas conhecidas
+- O ícone `dreno` e sua linha em `SIMBOLOS` não são mais usados por nenhum efeito.
+- As listas `en` têm um quinto valor (4 cargas) que sobrou de um efeito antigo. O máximo hoje é 3.
+- O comentário de `set_entrada` ainda fala do bônus antigo de Nara.
+- `battle.gd` está grande, com mais de 800 linhas. Separar mão, painel e eventos é o primeiro corte sugerido.
+- O rival atual não é salvo, só o time e as opções.
+- Celular de verdade nunca foi testado.
+
+## Ao terminar uma mudança
+1. Testes de regra passando.
+2. Simulação, se mexeu em efeito ou número.
+3. Fotos conferidas, se mexeu na tela.
+4. `docs/GDD.md` atualizado, se mudou regra, número ou conteúdo.
+5. Este arquivo atualizado, se mudou arquitetura ou decisão.

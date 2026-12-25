@@ -2,6 +2,8 @@
 
 **Jogar no navegador:** https://paulo-aragao.github.io/Soulstones-FL/
 
+**Documentos:** [o jogo (GDD)](docs/GDD.md) | [guia para agents](AGENTS.md)
+
 **Jogar:** dois cliques em `JOGAR.bat`. F11 liga a tela cheia.
 **Editar:** abra o `project.godot` no Godot 4.8.
 

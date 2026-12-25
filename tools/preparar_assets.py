@@ -1,7 +1,7 @@
 # Copia e redimensiona as artes de uma pasta local para o prototipo. So le os originais.
-import os
+import os; AQUI=os.path.dirname(os.path.abspath(__file__))
 from PIL import Image, ImageFilter
-R='F:/_SOUL/'; O=R+'2027/prototypes/linha-de-frente/assets/'; A=R+'2027/template/art/'
+R='F:/_SOUL/'; O=os.path.join(AQUI,'..','assets',''); A=R+'2027/template/art/'
 H={'aiyra':'01_aiyra-a-guardia','nara':'02_nara-a-tecela-de-almas','narakayi':'03_narakayi','mugen':'04_mugen','magnus':'05_magnus-draper','lucille':'06_lucille','bonsilf':'07_bonsilf','estevao':'08_estevao-o-paladino','lira':'09_lira-a-cleriga'}
 for k,f in H.items():
     im=Image.open(R+'New Arts/heroes/'+f+'.png').convert('RGB'); w,h=im.size; nh=int(w*1.4); t=int((h-nh)*.25)
