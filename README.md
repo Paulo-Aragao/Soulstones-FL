@@ -1,5 +1,7 @@
 # Soulstones: Linha de Frente (protótipo em Godot 4.8)
 
+**Jogar no navegador:** https://paulo-aragao.github.io/Soulstones-FL/
+
 **Jogar:** dois cliques em `JOGAR.bat`. F11 liga a tela cheia.
 **Editar:** abra o `project.godot` no Godot 4.8.
 
