@@ -5,7 +5,6 @@ var post_mat: ShaderMaterial
 var time: Array = ["lucille", "aiyra", "magnus"]
 var fase := 0
 var robo := false
-var viu_ajuda := false
 var shots := ""
 
 func _ready() -> void:
@@ -41,7 +40,7 @@ func _ready() -> void:
 		get_window().position = u.position + (u.size - get_window().size) / 2
 	var c := ConfigFile.new()
 	if c.load("user://jogo.cfg") == OK:
-		viu_ajuda = c.get_value("j", "ajuda", false)
+		Guia.carregar(c.get_value("j", "guia", []))
 		var t: Array = c.get_value("j", "time", time)
 		if t.size() == 3 and t.all(func(x): return Data.HEROIS.has(x)): time = t
 	if shots != "":
@@ -56,7 +55,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 
 func salvar() -> void:
 	var c := ConfigFile.new()
-	c.set_value("j", "ajuda", viu_ajuda); c.set_value("j", "time", time)
+	c.set_value("j", "guia", Guia.lista()); c.set_value("j", "time", time)
 	c.save("user://jogo.cfg")
 
 var trocando := false
@@ -94,7 +93,7 @@ func titulo() -> void:
 	for k in [0, 2, 1]:
 		var h := HeroView.new(ids[k], 0, k)
 		n.add_child(h)
-		h.set_frente(true); h.atk_ic.visible = false; h.l_atk.visible = false
+		h.set_frente(true); h.so_arte()
 		h.position = Vector2(540, 1300); h.scale = Vector2.ONE * 0.4
 		var tw := h.create_tween().set_parallel()
 		tw.tween_property(h, "position", Vector2(540 + (k - 1) * 290, 850 + absf(k - 1) * 50), 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.2)
@@ -104,7 +103,7 @@ func titulo() -> void:
 	var web := OS.has_feature("web")
 	n.add_child(UI.botao("JOGAR", Rect2(240, 1250, 600, 140), Color("ff8a3c"), func(): escolha(), 64))
 	n.add_child(UI.botao("COLEÇÃO", Rect2(240, 1412, 600, 104), Color("b46bff"), func(): colecao(), 42))
-	n.add_child(UI.botao("COMO JOGAR", Rect2(240, 1534, 600, 104), Color("6fc8ff"), func(): ajuda(n, func(): pass), 42))
+	n.add_child(UI.botao("COMO JOGAR", Rect2(240, 1534, 600, 104), Color("6fc8ff"), func(): ComoJogar.abrir(n), 42))
 	n.add_child(UI.botao("OPÇÕES", Rect2(240, 1656, 600 if web else 290, 104), Color("b9a06a"), func(): _opcoes(n), 38))
 	if not web: n.add_child(UI.botao("SAIR", Rect2(550, 1656, 290, 104), Color("b9a06a"), func(): get_tree().quit(), 38))
 
@@ -122,46 +121,6 @@ func _opcoes(n: Node2D) -> void:
 	Telas.opcoes(p, 160)
 	p.add_child(UI.botao("FECHAR", Rect2(200, 710, 400, 100), Color("3fe08a"), v.queue_free))
 
-func ajuda(n: Node2D, depois: Callable) -> void:
-	var v := _veu(n)
-	var pg := [0]
-	var p := UI.painel(Rect2(80, 460, 920, 940), Color(0.05, 0.06, 0.12, 0.98))
-	v.add_child(p)
-	var t := UI.label("", 64, Color("ffe2b0"), UI.titulo())
-	p.add_child(UI.caixa(t, Rect2(0, 50, 920, 90)))
-	var c := UI.label("", 42)
-	c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	p.add_child(UI.caixa(c, Rect2(70, 160, 780, 480)))
-	var ex := Control.new()   # exemplo ilustrado das duas faixas
-	ex.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_child(ex)
-	var hx := HeroView.new("lucille", 0, 0)
-	ex.add_child(hx)
-	hx.set_frente(false); hx.set_carga(2); hx.set_entrada(2)
-	hx.position = Vector2(215, 400); hx.scale = Vector2.ONE * 0.78
-	var tx := [["carga", "Ganha 1 carga por turno enquanto está atrás", 190], ["apoia", "Bandeira: ajuda que vale agora, de graça", 350], ["entra", "Seta: o que faz ao entrar. 2 cargas viram 2 de dano", 510]]
-	for q in tx:
-		ex.add_child(UI.linha([[q[0], ""]], Rect2(400, q[2], 90, 110), 54))
-		var lq := UI.label(q[1], 33)
-		lq.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		lq.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		ex.add_child(UI.caixa(lq, Rect2(496, q[2], 390, 110)))
-	var b := []
-	var mostra := func():
-		t.text = Telas.AJUDA[pg[0]][0]; c.text = Telas.AJUDA[pg[0]][1]
-		ex.visible = Telas.AJUDA[pg[0]].size() > 2
-		c.modulate.a = 0.0
-		c.create_tween().tween_property(c, "modulate:a", 1.0, 0.25)
-		if b.size() > 0: b[0].get_node("txt").text = "ENTENDI" if pg[0] == Telas.AJUDA.size() - 1 else "PRÓXIMO  %d/%d" % [pg[0] + 1, Telas.AJUDA.size()]
-	b.append(UI.botao("", Rect2(210, 790, 500, 110), Color("ff8a3c"), func():
-		pg[0] += 1
-		if pg[0] >= Telas.AJUDA.size():
-			viu_ajuda = true; salvar()
-			v.queue_free(); depois.call()
-		else: mostra.call()))
-	p.add_child(b[0])
-	mostra.call()
-
 func escolha() -> void:
 	var n := _base("bg3", Color("4a90ff"), Color("b46bff"))
 	var e := Escolha.new()
@@ -171,8 +130,7 @@ func escolha() -> void:
 	e.voltar.connect(titulo)
 	e.pronto.connect(func(t: Array):
 		time = t; salvar()
-		if viu_ajuda: luta()
-		else: ajuda(n, luta))
+		luta())
 	e.iniciar(time)
 
 func colecao() -> void:
@@ -189,7 +147,6 @@ func luta() -> void:
 	b.time = time
 	b.post = post_mat
 	b.robo = robo
-	b.tut = fase == 0
 	b.sair.connect(func(): fase = 0; titulo())
 	b.acabou.connect(resultado.bind(b))
 	ir(b)

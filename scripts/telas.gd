@@ -30,11 +30,3 @@ static func simbolos(pai: Control, pos: Vector2, larg: float) -> void:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		pai.add_child(UI.caixa(l, Rect2(x + 96, y, larg / 2 - 104, 110)))
-
-const AJUDA := [
-	["Seu time", "Você tem 3 heróis. O da frente luta. Os 2 de trás ajudam e ganham 1 carga por turno, até 3.\n\nDerrube 2 dos 3 heróis inimigos para vencer."],
-	["Seu turno", "Você compra 1 carta e recebe 3 gemas. Arraste cartas para cima para usar.\n\nA barra de vida do inimigo pisca e mostra quanto ele vai perder, antes de você soltar a carta."],
-	["Bandeira e raio", "", "faixas"],
-	["A troca", "Uma vez por turno, pague 1 gema e arraste um herói de trás para a frente.\n\nEle gasta todas as cargas na Entrada. A faixa amarela embaixo dele mostra quanto ela vale agora."],
-	["Atacar", "O botão ATACAR termina o turno: seu herói da frente bate sozinho.\n\nQuem começa a partida tem 2 gemas e não bate no primeiro turno. A partir da rodada 5, o golpe da frente cresce 1 por rodada."],
-]

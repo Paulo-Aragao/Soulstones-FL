@@ -116,12 +116,12 @@ A partir da **rodada 5**, o golpe da frente cresce 1 por rodada, para os dois la
 | **Cura** | Nunca passa de 16. Cartas de cura curam a frente. |
 | **Carga (carta)** | +1 para cada herói seu que está atrás. |
 | **Você perde vida** | Sai do seu herói da frente. Nunca derruba: ele fica com pelo menos 1. |
-| **Veneno** | No começo do turno do dono, o herói perde 1 por veneno, e depois 1 veneno some. Escudo não protege. Continua no herói mesmo se ele for para trás. |
+| **Veneno** | No começo do turno do dono, o herói perde vida igual ao veneno que tem, e depois todo o veneno some. Escudo não protege. Continua no herói mesmo se ele for para trás. |
 | **Espinho** | Devolve dano a quem deu o golpe. O escudo do atacante pode segurar. |
 | **Roubar carta** | Carta ao acaso da mão inimiga vai para a sua. |
 | **Descartar** | Carta ao acaso da mão inimiga vai para o descarte dela. |
 
-**Exemplo de veneno:** com 2 de veneno, o herói perde 2 no próximo turno dele e 1 no seguinte.
+**Exemplo de veneno:** com 2 de veneno, o herói perde 2 no próximo turno dele, e o veneno acaba.
 
 ### Casos especiais
 - Dano que sobra depois de derrubar um herói se perde.
@@ -215,7 +215,7 @@ São três duelos em sequência. Vencer os três dá o título de campeão.
 
 - Perder permite revanche contra o mesmo rival, com o mesmo time ou outro.
 - Desistir ou voltar ao menu recomeça do primeiro rival.
-- O jogo guarda o último time, se o tutorial foi visto e as opções. **Não** guarda em qual rival você parou.
+- O jogo guarda o último time, as aulas já vistas e as opções. **Não** guarda em qual rival você parou.
 
 ---
 
@@ -226,13 +226,21 @@ São três duelos em sequência. Vencer os três dá o título de campeão.
    - Tocar em um herói põe na primeira vaga livre, começando pela frente. Tocar de novo tira.
    - Tocar em quem está em uma vaga de trás troca esse herói com o da frente.
    - O botão Aleatório sorteia os 3. O último time usado já vem montado.
-3. **Tutorial:** 5 páginas curtas, na primeira vez.
+3. **Tutorial:** não tem tela própria. As aulas acontecem dentro do duelo (ver "Tutorial em jogo", abaixo).
 4. **Duelo.**
 5. **Resultado:** próximo duelo ou revanche, mudar o time, menu.
 
 **Coleção** (pelo menu): as 29 cartas, em uma fila por herói, com as neutras no fim. Tem filtro por reino. Tocar em uma carta ou herói mostra em tamanho grande, com o texto. É só consulta: todas as cartas já estão liberadas.
 
 Durante o duelo, a pausa tem opções, lista de símbolos e desistir.
+
+### Tutorial em jogo
+Não há mais texto antes da primeira partida. Cada mecânica ganha uma **aula** no momento em que aparece pela primeira vez, dentro do duelo.
+- Uma aula por vez, em um cartão com título, texto que aparece letra por letra e os ícones do assunto. A tela escurece e deixa claro só o que a aula fala (o herói, as gemas, a mão, o botão ATACAR).
+- Aulas de ação (jogar carta, trocar, escolher quem entra) esperam você fazer. As outras têm o botão ENTENDI.
+- A primeira partida segue a ordem do jogo: objetivo, herói da frente, gemas, cartas, o golpe, cargas, a troca, Apoio e Entrada. Depois, cada mecânica (um herói caiu, caveiras, escudo, cura, veneno, roubar e descartar, fúria) aparece na primeira vez que acontece, em qualquer duelo.
+- PULAR TUTORIAL, no cartão, desliga todas as aulas.
+- COMO JOGAR, no menu, reúne os 16 assuntos com VISTO ou NOVO, para reler quando quiser. REFAZER O TUTORIAL devolve todas as aulas para a próxima partida.
 
 ### Organização do duelo
 | Área | O que tem |
@@ -337,7 +345,7 @@ As metas são uma proposta para guiar os ajustes. Pode mudá-las.
 
 | Bonsilf | Estêvão | Lira | Nara | Lucille | Narakayí | Magnus | Mugen | Aiyra |
 |---|---|---|---|---|---|---|---|---|
-| 57% | 54% | 51% | 51% | 49% | 48% | 47% | 46% | 42% |
+| 58% | 52% | 55% | 47% | 48% | 52% | 49% | 42% | 42% |
 
 Com a Fúria na rodada 5, as partidas longas encurtaram: 8 em cada 10 duram de 3,5 a 7 rodadas. Antes iam até 9 ou 10.
 
@@ -346,8 +354,9 @@ O computador não é uma pessoa. Antes da mudança de efeitos, Nara vencia 52% n
 
 ### Pontos de atenção
 1. **Bonsilf** está no topo. Foi mantida por escolha. Primeiro ajuste a tentar: golpe de 3 para 2.
-2. **Aiyra** está embaixo. Não foi reforçada mais porque antes parecia forte demais.
-3. **Quem começa** melhorou com a Fúria mais cedo e está perto do equilíbrio. Se voltar a cair, possíveis ajustes: 3 gemas no primeiro turno, ou 5 cartas iniciais para os dois.
+2. **Mugen** caiu de 46% para 42% quando o veneno passou a causar dano de uma vez e acabar. Não foi ajustado: decisão do autor.
+3. **Aiyra** está embaixo. Não foi reforçada mais porque antes parecia forte demais.
+4. **Quem começa** melhorou com a Fúria mais cedo e está perto do equilíbrio. Se voltar a cair, possíveis ajustes: 3 gemas no primeiro turno, ou 5 cartas iniciais para os dois.
 
 ---
 
@@ -357,6 +366,7 @@ O computador não é uma pessoa. Antes da mudança de efeitos, Nara vencia 52% n
 - O veneno é fácil de entender e divertido?
 - Aiyra ainda vale um lugar no time?
 - A troca dá vontade de usar, ou parece obrigação?
+- As aulas em jogo ensinam sem cansar, ou alguém pula sem ler?
 - Três rivais bastam para medir se o jogo prende?
 
 ### Pendências conhecidas
@@ -384,7 +394,9 @@ O computador não é uma pessoa. Antes da mudança de efeitos, Nara vencia 52% n
 | Votação | Sete heróis ganharam efeitos novos. Lucille e Bonsilf ficaram como estavam. |
 | Ajuste | Golpes de 6 heróis mudaram, a cura de Aiyra subiu e o veneno de Mugen ganhou limite de 2. |
 | Versão web | Publicada no GitHub Pages. |
+| Veneno | Antes, perdia 1 por veneno e depois 1 veneno some. Agora perde vida igual ao veneno e todo o veneno some. |
 | Menus e ritmo | Fúria da rodada 9 para a 5. Nova tela de montar o time, com sorteio. Coleção de cartas. Saíram o nome "Linha de Frente" e a tabela de cargas. |
+| Tutorial em jogo | As 5 páginas de texto viraram aulas dentro do duelo, uma por mecânica, com destaque na tela. A consulta ficou em Como jogar. |
 
 ### Ideias recusadas
 | Ideia | Por que não |

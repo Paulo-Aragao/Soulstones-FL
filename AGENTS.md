@@ -20,12 +20,14 @@ Jogo de cartas 1x1 contra o computador, em **Godot 4.8 / GDScript**, tela vertic
 | `scripts/card_view.gd` (`CardView`) | Desenho de uma carta, 280x392 | `UI`, `Data` |
 | `scripts/fx.gd` (`FX`) | Partículas, números, orbes, tremor, pausa no tempo | `UI`, `Sfx` |
 | `scripts/ui.gd` (`UI`) | Peças: `label`, `caixa`, `painel`, `botao`, `linha` (ícones), `sprite`, `glow` | `Sfx`, `Data` |
-| `scripts/telas.gd` (`Telas`) | Opções, símbolos e páginas do tutorial | `UI`, `Sfx`, `Data` |
+| `scripts/telas.gd` (`Telas`) | Opções e símbolos | `UI`, `Sfx`, `Data` |
+| `scripts/guia.gd` (`Guia`) | Tutorial em jogo: aulas, destaque na tela e gatilhos. Textos em `LICOES`, usados também em Como jogar | `UI`, `Sfx`, `Battle` (recebe os eventos) |
+| `scripts/como_jogar.gd` (`ComoJogar`) | Tela Como jogar: consulta das aulas | `UI`, `Guia` |
 | `scripts/escolha.gd` (`Escolha`) | Tela de montar o time: vagas, lista, sorteio, detalhes | `HeroView`, `CardView`, `FX`, `UI` |
 | `scripts/colecao.gd` (`Colecao`) | Lista de todas as cartas, com rolagem própria, filtro e ampliação | `HeroView`, `CardView`, `UI` |
 | `scripts/main.gd` | Troca de telas, progresso e save | todos |
 | `scripts/sfx.gd` (`Sfx`, autoload) | Sons, música e opções | nada |
-| `shaders/` | `hero` (moldura, clarão, queima), `fundo`, `post` (tela inteira) | |
+| `shaders/` | `hero` (moldura, clarão, queima), `fundo`, `post` (tela inteira), `guia` (escurece a tela e abre buracos nos alvos da aula) | |
 
 **Regra de ouro: `data`, `rules` e `ai` nunca conhecem a tela.** É isso que permite testar sem janela e simular centenas de partidas.
 
@@ -87,6 +89,14 @@ Para um efeito novo: tratar em `Rules.play()`, `Data.texto()` e `Data.icones()`,
 ### Criar um evento
 Emitir com `e({"t": ...})` nas regras e tratar em `Battle._ev()`. Evento sem tratamento é ignorado em silêncio.
 
+### Criar uma mecânica nova, com aula
+1. Evento em `Rules` (ver acima), ou um que já existe.
+2. Em `Guia.evento()`, guardar em `marcas` o que aconteceu. Quando o herói importa, guardar `Vector2i(lado, índice)`.
+3. Em `Guia.LICOES`, a aula: `id`, `titulo`, `texto`, `icones`. Se pede uma ação, `feito` com as ações (`play`, `swap`, `end`, `choose`).
+4. Em `Guia._pronta()`, a condição (em geral `marcas.has("id")`), e em `Guia._alvos()` o que destacar.
+
+Sem isso a mecânica funciona, mas ninguém é avisado. Aula vista fica em `jogo.cfg`, chave `guia`.
+
 ## Testar
 Nos comandos, `$G` é `/c/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_console.exe`, no Git Bash, dentro da pasta do projeto.
 
@@ -106,6 +116,7 @@ Nos comandos, `$G` é `/c/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_co
 - `rodar.sh` apaga os `.png` da pasta indicada. Use uma pasta temporária.
 - Mudou efeito ou número? Rode a simulação e compare com a tabela da seção 13 do GDD. A margem é de uns 3 pontos, então não corrija diferença de 1 ou 2.
 - Mensagens `leaked`, `RID` e `Unreferenced static string` no fechamento do Godot são ruído conhecido.
+- O cartão da aula cobre parte da mesa e só some com ENTENDI ou com a ação pedida. O robô (`robo.gd`) clica em ENTENDI. Se a luta travar, olhe primeiro se há aula aberta.
 
 ## Versão web
 ```
@@ -146,6 +157,7 @@ $G --headless --path . --export-release "Web" build/web/index.html
 | Golpes de Nara 3; Aiyra e Lira 2; Narakayí 2; Mugen e Estêvão 1 | Ajuste por simulação depois da votação dos efeitos |
 | Bonsilf e Lucille sem mudança | Escolha do autor na votação |
 | Sons criados por código | Não havia sons no projeto. São provisórios |
+| Tutorial em jogo, uma aula por mecânica | Texto antes do duelo era lido e esquecido. A aula chega quando a mecânica aparece, com o alvo destacado |
 
 **Efeitos de herói são decididos pelo autor.** Proponha opções e espere a escolha. Ajuste de número para equilibrar pode ser feito, desde que avisado.
 
@@ -163,6 +175,7 @@ $G --headless --path . --export-release "Web" build/web/index.html
 - `battle.gd` está grande, com mais de 800 linhas. Separar mão, painel e eventos é o primeiro corte sugerido.
 - O rival atual não é salvo, só o time e as opções.
 - Celular de verdade nunca foi testado.
+- As aulas em jogo foram vistas só pelo robô de teste (`rodar.sh`, que clica em ENTENDI). Falta alguém que nunca jogou.
 
 ## Ao terminar uma mudança
 1. Testes de regra passando.

@@ -162,9 +162,14 @@ func ampliar(id: String) -> void:
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(p)
 	p.add_child(UI.caixa(UI.label(sub, 34, Color("ffe2b0")), Rect2(30, 26, 840, 54)))
-	var l := UI.label(tx, 36 if heroi else 44)
+	var leg: Array = Data.legendas(id) if heroi else []
+	var l := UI.label(tx, (32 if leg.size() > 0 else 36) if heroi else 44)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	p.add_child(UI.caixa(l, Rect2(40, 90, 820, 304)))
+	p.add_child(UI.caixa(l, Rect2(40, 90, 820, 236 if leg.size() > 0 else 304)))
+	if leg.size() > 0:
+		var g := UI.label("\n".join(PackedStringArray(leg)), 28, Data.IC_COR.veneno)
+		g.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		p.add_child(UI.caixa(g, Rect2(40, 334, 820, 76)))
 	v.add_child(UI.caixa(UI.label("Toque para fechar", 32, Color("9aa0b8")), Rect2(0, 1690, 1080, 50)))
 	v.modulate.a = 0.0
 	v.create_tween().tween_property(v, "modulate:a", 1.0, 0.12)

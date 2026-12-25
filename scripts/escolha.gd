@@ -92,18 +92,7 @@ func _toca_grade(id: String) -> void:
 
 func _toca_vaga(k: int) -> void:
 	if ocupado or sel[k] == "": return
-	ver(sel[k])
-	if k == 0: return
-	var a: String = sel[0]; sel[0] = sel[k]; sel[k] = a
-	var h: HeroView = vagas[0]; vagas[0] = vagas[k]; vagas[k] = h
-	for q in [0, k]:
-		if vagas[q]: vagas[q].ir(VAGA[q], VAGA_E[q], 0.35)
-	vagas[0].z_index = 2
-	if h: h.z_index = 1
-	vagas[0].bater(0.4)
-	Sfx.play("whoosh", 1.1)
-	fx.clarao(VAGA[0], Data.cor(sel[0]), 700, 0.35)
-	pinta()
+	_tira(k)
 
 ## O heroi voa da grade ate a vaga e chega com impacto.
 func _poe(k: int, id: String, atraso := 0.0, som := true) -> void:
@@ -203,7 +192,7 @@ func pinta() -> void:
 		if vagas[k]: vagas[k].realce(true); vagas[k].aura.modulate.a = 0.22
 	bt_lutar.modulate = Color.WHITE if falta == 0 else Color(0.5, 0.5, 0.56)
 	bt_lutar.get_node("txt").text = "LUTAR!" if falta == 0 else ("FALTA 1" if falta == 1 else "FALTAM %d" % falta)
-	dica("Toque em quem está atrás para pôr na frente" if falta == 0 else "Escolha %s" % ("mais 1 herói" if falta == 1 else "%d heróis" % falta))
+	dica("Toque em quem está no time para tirar" if falta == 0 else "Escolha %s" % ("mais 1 herói" if falta == 1 else "%d heróis" % falta))
 	if pulso: pulso.kill(); pulso = null; bt_lutar.scale = Vector2.ONE
 	if falta == 0 and not ocupado:
 		pulso = bt_lutar.create_tween().set_loops()

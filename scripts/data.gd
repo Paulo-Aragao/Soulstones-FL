@@ -105,8 +105,24 @@ const IC_COR := {"veneno": Color("a6f03c"), "espinho": Color("c8a05a"), "dano": 
 const SIMBOLOS := [["dano", "Dano na frente"], ["tras", "Dano atrás"], ["golpe", "Golpe do fim do turno"],
 	["cura", "Cura"], ["escudo", "Escudo"], ["fura", "Ignora escudo"], ["dreno", "Causa dano e cura"], ["carga", "Carga"], ["gema", "Gema"],
 	["compra", "Compra carta"], ["rouba", "Rouba carta"], ["descarta", "Inimigo perde carta"], ["perde", "Você perde vida"],
-	["veneno", "Veneno: perde vida todo turno"], ["espinho", "Devolve dano"],
+	["veneno", "Veneno: no começo do turno perde vida igual ao veneno, depois o veneno some"], ["espinho", "Devolve dano"],
 	["apoia", "Vale enquanto está atrás"], ["entra", "Acontece ao entrar"]]
+
+## Legendas curtas para palavras-chave que aparecem no texto de um heroi.
+const LEGENDAS := {
+	"veneno": "Veneno: no começo do turno, o herói perde vida igual ao veneno dele. Depois, todo o veneno some.",
+}
+
+## Legendas do heroi: uma para cada palavra-chave que ele usa no Apoio ou na Entrada.
+static func legendas(id: String) -> Array:
+	var a := []
+	var d: Dictionary = HEROIS[id]
+	var usados := []
+	for x in d.ap: usados.append(x[0])
+	usados.append(d.en[0])
+	for k in usados:
+		if LEGENDAS.has(k) and not a.has(LEGENDAS[k]): a.append(LEGENDAS[k])
+	return a
 
 static func entrada_v(id: String, cargas: int) -> int:
 	return HEROIS[id].en[1][clampi(cargas, 0, 4)]

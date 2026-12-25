@@ -34,20 +34,20 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--rapido"): Sfx.rapido = true
 	if OS.get_cmdline_user_args().has("--macaco"): await macaco(); return
 	if OS.get_cmdline_user_args().has("--menus"): await menus(); return
-	m.viu_ajuda = false
 	m.titulo()
 	await seg(1.8); await foto("titulo")
 	await clica(Vector2(540, 1320)); await seg(1.4); await foto("time")
-	await clica(Vector2(845, 1820)); await seg(0.6); await foto("ajuda")
-	for k in 5:
-		await clica(Vector2(540, 1305)); await seg(0.3); if k == 1: await foto("ajuda_faixas")
-	await seg(1.2); await foto("abertura")
+	await clica(Vector2(845, 1820)); await seg(2.0); await foto("abertura")
 	var b = m.tela
 	if not b is Battle: print("ERRO: luta nao abriu"); get_tree().quit(1); return
 	var jogadas := 0; var trocas := 0; var esc := 0; var fotos := {}
 	var t0 := Time.get_ticks_msec()
 	while not b.fim and Time.get_ticks_msec() - t0 < 88000:
 		await seg(0.05)
+		if b.guia and b.guia.mostrando and b.guia.aula.has("id") and not fotos.has(b.guia.aula.id): fotos[b.guia.aula.id] = 1; await seg(0.9); await foto("aula_" + b.guia.aula.id)
+		if b.guia and b.guia.mostrando and b.guia.bt_ok.visible:
+			await seg(0.4); await clica(b.guia.bt_ok.get_global_rect().get_center()); await seg(0.3)
+			continue
 		if b.ocupado:
 			for k in ["TURNO", "x"]: pass
 			if b.atacante and not fotos.has("golpe"): fotos.golpe = 1; await seg(0.36); await foto("golpe")
@@ -85,8 +85,12 @@ func _ready() -> void:
 func confere(certo: bool, o_que: String) -> void:
 	print("ok: " if certo else "ERRO: ", o_que)
 func menus() -> void:
-	m.viu_ajuda = true
 	m.titulo(); await seg(1.8); await foto("titulo")
+	await clica(Vector2(540, 1586)); await seg(0.9); await foto("como_jogar")
+	await clica(Vector2(320, 619)); await seg(0.9); await foto("como_detalhe")
+	await clica(Vector2(780, 1495)); await seg(0.6); await foto("como_proximo")
+	await clica(Vector2(200, 322)); await seg(0.5)
+	await clica(Vector2(540, 1558)); await seg(0.5)
 	await clica(Vector2(540, 1464)); await seg(1.2); await foto("colecao")
 	var c = m.tela.get_child(1)
 	confere(c is Colecao, "abre a colecao")
@@ -107,11 +111,10 @@ func menus() -> void:
 	var e = m.tela.get_child(1)
 	confere(e is Escolha and not e.sel.has(""), "time anterior ja vem montado")
 	var a: Array = e.sel.duplicate()
-	await clica(e.VAGA[1]); await seg(0.6); confere(e.sel[0] == a[1] and e.sel[1] == a[0], "toque atras poe na frente")
-	await clica(e.grade[a[1]].position); await seg(0.5); await foto("time_falta"); confere(e.sel[0] == "", "tira do time")
+	await clica(e.VAGA[1]); await seg(0.6); confere(e.sel[0] == a[0] and e.sel[1] == "", "toque no slot tira o heroi dele")
 	await clica(Vector2(845, 1820)); await seg(0.6); confere(m.tela.get_child(1) == e, "nao luta com time incompleto")
 	var novo: String = Data.ORDEM.filter(func(x): return not e.sel.has(x) and x != a[1])[0]
-	await clica(e.grade[novo].position); await seg(0.24); await foto("time_impacto"); await seg(0.5); confere(e.sel[0] == novo, "entra na vaga livre")
+	await clica(e.grade[novo].position); await seg(0.24); await foto("time_impacto"); await seg(0.5); confere(e.sel[1] == novo, "entra na vaga livre")
 	await clica(e.grade[a[1]].position); await seg(0.3); confere(not e.sel.has(a[1]), "time cheio nao aceita quarto"); await foto("time_cheio")
 	for k in 3:
 		await clica(Vector2(465, 1820)); await clica(Vector2(465, 1820)); await seg(2.4)
@@ -126,7 +129,6 @@ func menus() -> void:
 
 ## Cliques e arrastos aleatorios, pausa e desistencia no meio das animacoes.
 func macaco() -> void:
-	m.viu_ajuda = true
 	Sfx.rapido = true
 	var lutas := 0; var acoes := 0
 	var t0 := Time.get_ticks_msec()

@@ -57,14 +57,14 @@ func unit() -> void:
 	r.s[1].h[0][1] = 2; mao(r, []); r.act({"a": "end"}); ok(r.s[0].kept == 1, "queda no golpe guarda a gema")
 	r = novo(["lucille", "narakayi", "lira"], ["aiyra", "bonsilf", "lucille"])
 	r.s[1].h[0][1] = 2; mao(r, []); r.s[0].h[1][2] = 1; r.act({"a": "swap", "i": 1}); ok(r.s[0].hand.size() == 2 and r.s[0].h[1][1] == V, "Executor entra e derruba")
-	# Mugen: veneno 3 -> perde 3, 2, 1; fura escudo; derruba no comeco do turno
+	# Mugen: veneno 2 -> perde 2 de uma vez e o veneno some; fura escudo; derruba no comeco do turno
 	r = novo(["lucille", "mugen", "lira"], ["aiyra", "bonsilf", "lucille"])
 	r.s[0].h[1][2] = 3; r.act({"a": "swap", "i": 1}); ok(r.s[1].h[0][3] == 2, "poe no maximo 2 de veneno")
-	r.s[1].sh = 9; r.act({"a": "end"}); ok(r.s[1].h[0][1] == V - 2 and r.s[1].h[0][3] == 1, "veneno age no turno do alvo")
+	r.s[1].sh = 9; r.act({"a": "end"}); ok(r.s[1].h[0][1] == V - 2 and r.s[1].h[0][3] == 0, "veneno age no turno do alvo e some")
 	r = novo(["lucille", "mugen", "lira"], ["bonsilf", "aiyra", "lucille"])
 	r.act({"a": "end"}); ok(r.s[1].h[0][1] == V - 3 and r.s[1].h[0][3] == 0, "golpe envenena 1")
 	r = novo(["lucille", "bonsilf", "lira"], ["bonsilf", "aiyra", "lucille"])
-	r.s[1].h[0][1] = 4; r.s[1].h[0][3] = 3; var m: int = r.s[1].hand.size()
+	r.s[1].h[0][1] = 3; r.s[1].h[0][3] = 3; var m: int = r.s[1].hand.size()
 	r.act({"a": "end"}); ok(r.pending == 1 and r.active == 1, "veneno derruba no comeco do turno")
 	r.act({"a": "choose", "i": 2}); ok(r.pending < 0 and r.s[1].hand.size() == m + 1 and r.s[1].gems == 3, "turno segue depois do veneno")
 	r = novo(["bonsilf", "aiyra", "lira"], ["narakayi", "bonsilf", "mugen"])

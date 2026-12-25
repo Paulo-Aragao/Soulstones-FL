@@ -148,9 +148,10 @@ func _run() -> void:
 				for i in vivos(p):
 					var v: int = q.h[i][3]
 					if v > 0:
-						q.h[i][3] = v - 1
+						# perde vida igual ao veneno e depois todo o veneno some
+						q.h[i][3] = 0
 						hurt(p, i, v, "veneno")
-						if q.h[i][1] > 0: e({"t": "poison", "s": p, "i": i, "v": v - 1})
+						if q.h[i][1] > 0: e({"t": "poison", "s": p, "i": i, "v": 0})
 			"comeca":
 				for i in vivos(p, true): add_charge(p, i, 1)
 				draw(p, 1)

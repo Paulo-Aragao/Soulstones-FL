@@ -41,9 +41,8 @@ var combo := 0
 var origem := CENTRO
 var atacante: HeroView = null
 var carta_mesa: CardView = null
-var dicas := {}
 var robo := false
-var tut := false
+var guia: Guia
 
 func v() -> float:
 	return 1.6 if Sfx.rapido else 1.0
@@ -77,6 +76,10 @@ func _ready() -> void:
 			hv[p].append(h)
 	palco.add_child(ui)
 	_hud()
+	if not robo:
+		guia = Guia.new()
+		add_child(guia)
+		guia.preparar(self)
 	palco.add_child(fx)
 	fx.z_index = 40
 	Sfx.musica("music_battle")
@@ -441,6 +444,7 @@ func _simbolos() -> void:
 func _agir(x: Dictionary) -> void:
 	if ocupado: return
 	ocupado = true
+	if guia: guia.agiu(x.a)
 	_previa({})
 	sob = null; sel = null
 	if is_instance_valid(ultimo_toast): ultimo_toast.queue_free()
@@ -458,6 +462,7 @@ func _seguir() -> void:
 	if p == 0:
 		ocupado = false
 		atualizar(); _leque()
+		if guia: guia.checar()
 		_dicas()
 		if robo:
 			await wait(0.25)
@@ -475,16 +480,6 @@ func _seguir() -> void:
 func _dicas() -> void:
 	if r.pending == 0:
 		faixa_fixa("ESCOLHA QUEM ENTRA")
-		return
-	if not tut or robo: return
-	if not dicas.has("carta"): dicas.carta = 1; toast("Arraste uma carta para cima", 3.0)
-	elif not dicas.has("fim") and r.s[0].gems == 0: dicas.fim = 1; toast("Sem gemas: toque em ATACAR", 3.0)
-	elif not dicas.has("troca") and r.can_swap():
-		for i in 3:
-			if i != r_f[0] and r.s[0].h[i][1] > 0 and r.s[0].h[i][2] >= 2:
-				dicas.troca = 1
-				toast("%s juntou carga! Arraste para a frente" % Data.HEROIS[r.s[0].h[i][0]].nome, 3.5)
-				break
 
 func tocar(evs: Array) -> void:
 	for e in evs: await _ev(e)
@@ -494,6 +489,7 @@ func _hero(e: Dictionary) -> HeroView:
 	return hv[e.s][e.i]
 
 func _ev(e: Dictionary) -> void:
+	if guia: guia.evento(e)
 	match e.t:
 		"turn":
 			_tira_faixa()
@@ -848,6 +844,7 @@ func toast(txt: String, dur := 1.4) -> void:
 
 func _final() -> void:
 	fim = true
+	if guia: guia.encerrar()
 	var ganhou := r.winner == 0
 	post.set_shader_parameter("perigo", 0.0)
 	await wait(0.5)

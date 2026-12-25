@@ -13,15 +13,14 @@ C={'flecha_comum':'Archer_Skill_Icon_01','flechas_duplas':'Archer_Skill_Icon_12'
 'corte_justo':'Paladin_Skill_Icon_35','prece_protecao':'Paladin_Skill_Icon_22','martelo':'Paladin_Skill_Icon_50',
 'luz_fe':'Paladin_Skill_Icon_12','onda_luz':'Paladin_Skill_Icon_04','prece_fe':'Paladin_Skill_Icon_49',
 'golpe_traicoeiro':'Pirate_Skill_Icon_1_43','tesouro':'Pirate_Skill_Icon_1_18','revolver':'Pirate_Loot_Icon_45',
-'recompensa':'Magical_Artifact_Icon_25','bussola':'Pirate_Loot_Icon_50','bencao':'Druid_Skill_Icon_15'}
+'recompensa':'Magical_Artifact_Icon_25','bussola':'Pirate_Loot_Icon_50','bencao':'Druid_Skill_Icon_15',
+'chicote':'Druid_Skill_Icon_10','muro':'Druid_Skill_Icon_17','espirito_felino':'Druid_Skill_Icon_45','energia_espiritual':'Druid_Skill_Icon_49','sabedoria':'Druid_Skill_Icon_14'}
 def sq(im,s=(400,300)):
     w,h=im.size; r=s[0]/s[1]
     if w/h>r: n=int(h*r); im=im.crop(((w-n)//2,0,(w-n)//2+n,h))
     else: n=int(w/r); im=im.crop((0,(h-n)//2,w,(h-n)//2+n))
     return im.resize(s,Image.LANCZOS)
 for k,f in C.items(): sq(Image.open(A+f+'.png').convert('RGB')).save(O+f'cards/{k}.png')
-for k,f in {'chicote':'06_chicote-feroz','muro':'03_muro-de-espinhos','espirito_felino':'09_espirito-felino','energia_espiritual':'10_energia-espiritual','sabedoria':'15_sabedoria-da-selva'}.items():
-    sq(Image.open(R+f'New Arts/emerald/{f}.png').convert('RGB')).save(O+f'cards/{k}.png')
 for k,f in {'bg1':'16_profecia-da-selva','bg2':'07_semente-com-espinhos','bg3':'12_grande-espirito'}.items():
     im=Image.open(R+f'New Arts/emerald/{f}.png').convert('RGB'); w,h=im.size; n=int(h*.5625)
     im.crop(((w-n)//2,0,(w-n)//2+n,h)).resize((1080,1920),Image.LANCZOS).filter(ImageFilter.GaussianBlur(3)).save(O+f'bg/{k}.png')
