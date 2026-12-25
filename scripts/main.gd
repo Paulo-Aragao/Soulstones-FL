@@ -97,16 +97,16 @@ func titulo() -> void:
 		h.set_frente(true); h.atk_ic.visible = false; h.l_atk.visible = false
 		h.position = Vector2(540, 1300); h.scale = Vector2.ONE * 0.4
 		var tw := h.create_tween().set_parallel()
-		tw.tween_property(h, "position", Vector2(540 + (k - 1) * 290, 860 + absf(k - 1) * 50), 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.2)
+		tw.tween_property(h, "position", Vector2(540 + (k - 1) * 290, 850 + absf(k - 1) * 50), 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.2)
 		tw.tween_property(h, "scale", Vector2.ONE * (1.0 if k == 1 else 0.82), 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.2)
 		tw.tween_property(h, "rotation", (k - 1) * 0.13, 0.8).set_delay(0.2)
-	n.add_child(UI.sprite(UI.tex("logo"), 700, Vector2(540, 260)))
-	n.add_child(UI.caixa(UI.label("LINHA DE FRENTE", 66, Color("ffe2b0"), UI.titulo(), 16), Rect2(0, 440, 1080, 90)))
+	n.add_child(UI.sprite(UI.tex("logo"), 800, Vector2(540, 300)))
 	var web := OS.has_feature("web")
-	n.add_child(UI.botao("JOGAR", Rect2(240, 1290, 600, 140), Color("ff8a3c"), func(): escolha(), 64))
-	n.add_child(UI.botao("COMO JOGAR", Rect2(240, 1455, 600, 104), Color("6fc8ff"), func(): ajuda(n, func(): pass), 42))
-	n.add_child(UI.botao("OPÇÕES", Rect2(240, 1580, 600 if web else 290, 104), Color("b9a06a"), func(): _opcoes(n), 38))
-	if not web: n.add_child(UI.botao("SAIR", Rect2(550, 1580, 290, 104), Color("b9a06a"), func(): get_tree().quit(), 38))
+	n.add_child(UI.botao("JOGAR", Rect2(240, 1250, 600, 140), Color("ff8a3c"), func(): escolha(), 64))
+	n.add_child(UI.botao("COLEÇÃO", Rect2(240, 1412, 600, 104), Color("b46bff"), func(): colecao(), 42))
+	n.add_child(UI.botao("COMO JOGAR", Rect2(240, 1534, 600, 104), Color("6fc8ff"), func(): ajuda(n, func(): pass), 42))
+	n.add_child(UI.botao("OPÇÕES", Rect2(240, 1656, 600 if web else 290, 104), Color("b9a06a"), func(): _opcoes(n), 38))
+	if not web: n.add_child(UI.botao("SAIR", Rect2(550, 1656, 290, 104), Color("b9a06a"), func(): get_tree().quit(), 38))
 
 func _veu(n: Node2D) -> Control:
 	var v := ColorRect.new()
@@ -164,73 +164,23 @@ func ajuda(n: Node2D, depois: Callable) -> void:
 
 func escolha() -> void:
 	var n := _base("bg3", Color("4a90ff"), Color("b46bff"))
+	var e := Escolha.new()
+	e.post = post_mat; e.rival = Data.RIVAIS[fase]; e.num = fase + 1
+	n.add_child(e)
 	if not await ir(n): return
-	n.add_child(UI.caixa(UI.label("MONTE SEU TIME", 62, Color("ffe2b0"), UI.titulo(), 16), Rect2(0, 24, 1080, 80)))
-	n.add_child(UI.caixa(UI.label("Rival %d de 3: %s" % [fase + 1, Data.RIVAIS[fase].nome], 36, Color("ffb0a0")), Rect2(0, 100, 1080, 50)))
-	var sel: Array = time.duplicate()
-	var hs := []
-	var nums := []
-	var info := UI.painel(Rect2(40, 1428, 1000, 304), Color(0.04, 0.05, 0.1, 0.95))
-	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	n.add_child(info)
-	var i_n := UI.label("", 44, Color("ffe9c0"), UI.titulo())
-	var i_t := UI.label("", 27)
-	i_t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	info.add_child(UI.caixa(i_n, Rect2(0, 18, 1000, 56)))
-	info.add_child(UI.caixa(i_t, Rect2(40, 72, 920, 216)))
-	var bt := []
-	var pinta := func():
-		for k in hs.size():
-			var pos := sel.find(hs[k].id)
-			hs[k].realce(pos >= 0)
-			hs[k].corpo.modulate = Color.WHITE if pos >= 0 else Color(0.78, 0.78, 0.84)
-			nums[k].text = "" if pos < 0 else ("FRENTE" if pos == 0 else "ATRÁS")
-		bt[0].modulate = Color.WHITE if sel.size() == 3 else Color(0.45, 0.45, 0.5)
-		bt[0].get_node("txt").text = "LUTAR!" if sel.size() == 3 else "FALTAM %d" % (3 - sel.size())
-	var ver := func(id: String):
-		var d: Dictionary = Data.HEROIS[id]
-		i_n.text = "%s   Golpe %d" % [d.nome, d.golpe]
-		i_n.add_theme_color_override("font_color", Data.cor(id).lerp(Color.WHITE, 0.4))
-		var cs := []
-		for c in d.cartas: cs.append(Data.CARTAS[c].nome)
-		i_t.text = "Atrás: %s\nEntrada: %s\nCartas: %s" % [d.apoio, d.entrada, ", ".join(cs)]
-	for k in Data.ORDEM.size():
-		var id: String = Data.ORDEM[k]
-		var h := HeroView.new(id, 0, k)
-		n.add_child(h)
-		h.set_frente(false)
-		h.pips_bg.visible = false
-		for pip in h.pips: pip.visible = false
-		h.position = Vector2(200 + (k % 3) * 340, 330 + int(k / 3.0) * 416)
-		h.scale = Vector2.ZERO
-		h.create_tween().tween_property(h, "scale", Vector2.ONE * 0.6, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.15 + k * 0.05)
-		hs.append(h)
-		var nl := UI.label("", 46, Color("ffd257"), UI.titulo(), 16)
-		h.add_child(UI.caixa(nl, Rect2(-200, -160, 400, 70)))
-		nums.append(nl)
-		var area := Control.new()
-		h.add_child(UI.caixa(area, Rect2(-200, -280, 400, 600)))
-		area.mouse_entered.connect(func():
-			ver.call(id); Sfx.play("hover")
-			h.create_tween().tween_property(h, "scale", Vector2.ONE * 0.64, 0.12))
-		area.mouse_exited.connect(func(): h.create_tween().tween_property(h, "scale", Vector2.ONE * 0.6, 0.15))
-		area.gui_input.connect(func(e: InputEvent):
-			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-				ver.call(id)
-				if sel.has(id): sel.erase(id); Sfx.play("pick", 0.8)
-				elif sel.size() < 3:
-					sel.append(id); Sfx.play("charge", 0.9 + sel.size() * 0.2); h.bater(0.4)
-				else: Sfx.play("error")
-				pinta.call())
-	n.add_child(UI.botao("VOLTAR", Rect2(40, 1748, 300, 124), Color("b9a06a"), func(): titulo(), 40))
-	bt.append(UI.botao("LUTAR!", Rect2(370, 1748, 670, 124), Color("ff8a3c"), func():
-		if sel.size() != 3: Sfx.play("error"); return
-		time = sel.duplicate(); salvar()
+	e.voltar.connect(titulo)
+	e.pronto.connect(func(t: Array):
+		time = t; salvar()
 		if viu_ajuda: luta()
-		else: ajuda(n, func(): luta()), 58))
-	n.add_child(bt[0])
-	pinta.call()
-	ver.call(sel[0])
+		else: ajuda(n, luta))
+	e.iniciar(time)
+
+func colecao() -> void:
+	var n := _base("bg2", Color("ffc53d"), Color("4a90ff"))
+	var c := Colecao.new()
+	n.add_child(c)
+	if not await ir(n): return
+	c.voltar.connect(titulo)
 
 func luta() -> void:
 	var b := Battle.new()

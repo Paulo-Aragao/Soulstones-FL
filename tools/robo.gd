@@ -33,11 +33,12 @@ func _ready() -> void:
 	m = get_parent()
 	if OS.get_cmdline_user_args().has("--rapido"): Sfx.rapido = true
 	if OS.get_cmdline_user_args().has("--macaco"): await macaco(); return
+	if OS.get_cmdline_user_args().has("--menus"): await menus(); return
 	m.viu_ajuda = false
 	m.titulo()
 	await seg(1.8); await foto("titulo")
-	await clica(Vector2(540, 1360)); await seg(1.4); await foto("time")
-	await clica(Vector2(700, 1810)); await seg(0.6); await foto("ajuda")
+	await clica(Vector2(540, 1320)); await seg(1.4); await foto("time")
+	await clica(Vector2(845, 1820)); await seg(0.6); await foto("ajuda")
 	for k in 5:
 		await clica(Vector2(540, 1305)); await seg(0.3); if k == 1: await foto("ajuda_faixas")
 	await seg(1.2); await foto("abertura")
@@ -68,7 +69,7 @@ func _ready() -> void:
 			trocas += 1
 			if trocas == 1:
 				await clica(b.hv[0][x.i].position); await seg(0.4); await foto("detalhe")
-				await clica(Vector2(540, 1188)); await seg(0.55); await foto("entrada")
+				await clica(Vector2(540, 1126)); await seg(0.55); await foto("entrada")
 			else: await arrasta(b.hv[0][x.i].position, Battle.FRENTE[0], "trocando" if trocas == 2 else "")
 		else:
 			if not fotos.has("mao"): fotos.mao = 1; await mouse(b.mao[0].alvo if b.mao.size() else Vector2.ZERO, 0); await seg(0.4); await foto("mao")
@@ -78,6 +79,49 @@ func _ready() -> void:
 	print("luta terminou: ", b.fim, " | vencedor ", b.r.winner, " | cartas ", jogadas, " trocas ", trocas, " escolhas ", esc, " | fps ", Engine.get_frames_per_second())
 	await clica(Vector2(540, 1355)); await seg(1.0)
 	print("botao do resultado abriu nova luta: ", m.tela is Battle and m.tela != b)
+	get_tree().quit()
+
+## Menus: titulo, colecao (rolar, filtrar, ampliar) e escolha do time.
+func confere(certo: bool, o_que: String) -> void:
+	print("ok: " if certo else "ERRO: ", o_que)
+func menus() -> void:
+	m.viu_ajuda = true
+	m.titulo(); await seg(1.8); await foto("titulo")
+	await clica(Vector2(540, 1464)); await seg(1.2); await foto("colecao")
+	var c = m.tela.get_child(1)
+	confere(c is Colecao, "abre a colecao")
+	var ids := {}
+	for f in c.filas:
+		for q in f.get_children():
+			if q is CardView: ids[q.id] = 1
+	confere(ids.size() == Data.CARTAS.size(), "mostra as %d cartas" % ids.size())
+	await clica(Vector2(425, 480)); await seg(0.6); await foto("carta_ampliada")
+	confere(c.zoom != null, "amplia carta"); await clica(Vector2(540, 1800)); await seg(0.3); confere(c.zoom == null, "fecha carta")
+	await clica(Vector2(164, 480)); await seg(0.6); await foto("heroi_ampliado"); await clica(Vector2(540, 1800)); await seg(0.3)
+	await arrasta(Vector2(540, 1500), Vector2(540, 700)); confere(c.y > 500 and c.zoom == null, "rola arrastando (%d)" % c.y); await seg(0.3)
+	for k in 12: await arrasta(Vector2(540, 1600), Vector2(540, 400))
+	await seg(0.9); confere(absf(c.y - c._max()) < 3, "para no fim da lista"); await foto("colecao_fim")
+	await clica(Vector2(335 + 129, 190)); await seg(0.5); await foto("colecao_filtro"); confere(c.filas.size() == 2, "filtra Esmeralda")
+	await clica(Vector2(540, 1820)); await seg(1.2)
+	await clica(Vector2(540, 1320)); await seg(1.6); await foto("time")
+	var e = m.tela.get_child(1)
+	confere(e is Escolha and not e.sel.has(""), "time anterior ja vem montado")
+	var a: Array = e.sel.duplicate()
+	await clica(e.VAGA[1]); await seg(0.6); confere(e.sel[0] == a[1] and e.sel[1] == a[0], "toque atras poe na frente")
+	await clica(e.grade[a[1]].position); await seg(0.5); await foto("time_falta"); confere(e.sel[0] == "", "tira do time")
+	await clica(Vector2(845, 1820)); await seg(0.6); confere(m.tela.get_child(1) == e, "nao luta com time incompleto")
+	var novo: String = Data.ORDEM.filter(func(x): return not e.sel.has(x) and x != a[1])[0]
+	await clica(e.grade[novo].position); await seg(0.24); await foto("time_impacto"); await seg(0.5); confere(e.sel[0] == novo, "entra na vaga livre")
+	await clica(e.grade[a[1]].position); await seg(0.3); confere(not e.sel.has(a[1]), "time cheio nao aceita quarto"); await foto("time_cheio")
+	for k in 3:
+		await clica(Vector2(465, 1820)); await clica(Vector2(465, 1820)); await seg(2.4)
+		var u := {}; for x in e.sel: u[x] = 1
+		confere(u.size() == 3 and not u.has("") and not e.ocupado, "aleatorio: " + ", ".join(e.sel))
+	await foto("time_aleatorio")
+	var z: Array = e.sel.duplicate()
+	await clica(Vector2(845, 1820)); await seg(1.5); confere(m.tela is Battle and m.time == z, "luta com o time escolhido")
+	m.tela.detalhe(m.tela.hv[0][1])
+	await seg(0.5); await foto("detalhe")
 	get_tree().quit()
 
 ## Cliques e arrastos aleatorios, pausa e desistencia no meio das animacoes.

@@ -21,6 +21,8 @@ Jogo de cartas 1x1 contra o computador, em **Godot 4.8 / GDScript**, tela vertic
 | `scripts/fx.gd` (`FX`) | Partículas, números, orbes, tremor, pausa no tempo | `UI`, `Sfx` |
 | `scripts/ui.gd` (`UI`) | Peças: `label`, `caixa`, `painel`, `botao`, `linha` (ícones), `sprite`, `glow` | `Sfx`, `Data` |
 | `scripts/telas.gd` (`Telas`) | Opções, símbolos e páginas do tutorial | `UI`, `Sfx`, `Data` |
+| `scripts/escolha.gd` (`Escolha`) | Tela de montar o time: vagas, lista, sorteio, detalhes | `HeroView`, `CardView`, `FX`, `UI` |
+| `scripts/colecao.gd` (`Colecao`) | Lista de todas as cartas, com rolagem própria, filtro e ampliação | `HeroView`, `CardView`, `UI` |
 | `scripts/main.gd` | Troca de telas, progresso e save | todos |
 | `scripts/sfx.gd` (`Sfx`, autoload) | Sons, música e opções | nada |
 | `shaders/` | `hero` (moldura, clarão, queima), `fundo`, `post` (tela inteira) | |
@@ -80,7 +82,7 @@ Para um efeito novo: tratar em `Rules.play()`, `Data.texto()` e `Data.icones()`,
 3. Entrada: caso em `Rules.enter()`.
 4. Imagem `assets/heroes/<id>.png`, 640x896.
 5. Testes em `tools/testes.gd` e uma simulação.
-6. A tela de escolha comporta 9 heróis. Com mais, precisa ser redesenhada.
+6. A lista da tela de escolha comporta 10 heróis (2 filas de 5). Com mais, precisa ser redesenhada. A Coleção se ajusta sozinha.
 
 ### Criar um evento
 Emitir com `e({"t": ...})` nas regras e tratar em `Battle._ev()`. Evento sem tratamento é ignorado em silêncio.
@@ -94,10 +96,12 @@ Nos comandos, `$G` é `/c/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_co
 | Equilíbrio, 8 processos | `bash tools/sim.sh 90` (720 partidas) | cerca de 1 min |
 | HP de herói caído | `$G --headless --path . -s tools/teste_queda.gd` | segundos |
 | Luta completa com mouse simulado e fotos | `bash tools/rodar.sh C:/pasta --rapido --fase=0` | 1 a 2 min |
+| Menus: coleção, time, sorteio | `bash tools/rodar.sh C:/pasta --menus` | 40 s |
+| Fúria em outra rodada | `bash tools/sim.sh 90 16 8` (vida, turno = (rodada - 1) x 2) | cerca de 1 min |
 | Cliques ao acaso | `bash tools/rodar.sh C:/pasta --macaco` | 1 min |
 
 - **Imagem nova ou clone novo:** rode antes `$G --headless --path . --import`.
-- **Guarde o save antes dos testes com janela** e devolva depois. Eles gravam em `%APPDATA%\Godot\app_userdata\Soulstones - Linha de Frente\jogo.cfg`, o mesmo arquivo de quem joga.
+- **Guarde o save antes dos testes com janela** e devolva depois. Eles gravam em `%APPDATA%\Godot\app_userdata\Soulstones - Linha de Frente\jogo.cfg`, o mesmo arquivo de quem joga. O jogo se chama só "Soulstones", mas a pasta manteve o nome antigo de propósito (`custom_user_dir_name` no `project.godot`), para ninguém perder o progresso.
 - Olhe as fotos. Vários erros deste projeto só apareceram nelas.
 - `rodar.sh` apaga os `.png` da pasta indicada. Use uma pasta temporária.
 - Mudou efeito ou número? Rode a simulação e compare com a tabela da seção 13 do GDD. A margem é de uns 3 pontos, então não corrija diferença de 1 ou 2.
@@ -131,7 +135,10 @@ $G --headless --path . --export-release "Web" build/web/index.html
 | Dificuldade pela qualidade da jogada, não por vida ou gemas extras | O rival segue as mesmas regras que o jogador |
 | Tudo montado por código | Protótipo rápido, fácil de mudar por texto. Se o projeto crescer, vale passar telas para cenas |
 | Vida 16 | Com 12, as partidas acabavam cedo demais |
-| Fúria na rodada 9 | Garante que toda partida termine |
+| Fúria na rodada 5 (`FURIA_TURNO = 8`) | Pedido do autor: 9 era tarde demais. Na simulação, encurtou só as partidas longas. Rodada 4 também foi medida: encurta as médias também |
+| Sem tabela de cargas na janela do herói | O autor achou poluído. O valor atual da Entrada segue na faixa amarela |
+| `HeroView.so_arte()` nos menus | Fora do duelo, vida, cargas e faixas só atrapalham |
+| Rolagem da Coleção feita à mão | O `ScrollContainer` não rola arrastando com o mouse |
 | Trocar custa 1 gema, uma vez por turno | De graça, trocar sempre seria a melhor jogada |
 | Raio para carga, hexágono para gema | Quando eram parecidos, confundiam |
 | Entradas quase sempre dependem da carga | Valor fixo alto tirava o sentido de esperar |

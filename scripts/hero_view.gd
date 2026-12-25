@@ -14,6 +14,7 @@ var alvo_esc := 1.0
 var corpo := Node2D.new()
 var arte: Sprite2D
 var mat: ShaderMaterial
+var l_nome: Label
 var l_hp: Label
 var l_atk: Label
 var l_ent: HBoxContainer
@@ -56,6 +57,7 @@ func _init(hid := "lucille", l := 0, i := 0) -> void:
 	corpo.add_child(arte)
 	var nome := UI.label(Data.HEROIS[id].nome, 40, Color("fff3d6"), UI.titulo(), 12)
 	corpo.add_child(UI.caixa(nome, Rect2(-190, 128, 380, 52)))
+	l_nome = nome
 	# barra de vida: rastro branco atras, vida na frente, previa de dano por cima
 	var fb := ColorRect.new(); fb.color = Color(0, 0, 0, 0.8)
 	corpo.add_child(UI.caixa(fb, Rect2(-108, 200, 216, 24)))
@@ -121,6 +123,12 @@ func _process(dt: float) -> void:
 
 func contem(p: Vector2) -> bool:
 	return not morto and Rect2(-TAM / 2, TAM).has_point(to_local(p))
+
+## So a ilustracao e o nome, para menus: sem vida, golpe, cargas nem faixas.
+func so_arte() -> void:
+	for c in corpo.get_children(): c.visible = c == arte or c == l_nome
+	l_nome.add_theme_font_size_override("font_size", 58)
+	UI.caixa(l_nome, Rect2(-196, 176, 392, 76))
 
 func set_frente(f: bool) -> void:
 	frente = f

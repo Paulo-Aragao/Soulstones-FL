@@ -1,4 +1,4 @@
-# Soulstones: Linha de Frente
+# Soulstones
 ## Game Design Document
 
 **Situação:** protótipo jogável, em Godot 4.8. **Documento de:** 25/12/2026.
@@ -68,7 +68,7 @@ Derrubar **2 dos 3** heróis inimigos.
 No primeiro turno da partida, quem começa recebe só 2 gemas e não dá o golpe.
 
 ### Fúria
-A partir da rodada 9, o golpe da frente cresce 1 por rodada, para os dois lados. Existe para que nenhuma partida fique sem fim.
+A partir da **rodada 5**, o golpe da frente cresce 1 por rodada, para os dois lados: +1 na rodada 5, +2 na 6, e assim por diante. Serve para o duelo ganhar tensão e não se arrastar.
 
 ---
 
@@ -221,11 +221,16 @@ São três duelos em sequência. Vencer os três dá o título de campeão.
 
 ## 9. Telas
 
-1. **Título:** Jogar, Como jogar, Opções, Sair (Sair não aparece no navegador).
-2. **Monte seu time:** os 9 heróis. A ordem do toque define quem começa na frente.
+1. **Título:** Jogar, Coleção, Como jogar, Opções, Sair (Sair não aparece no navegador).
+2. **Monte seu time:** 3 vagas grandes em cima (frente no centro), os 9 heróis no meio e os detalhes embaixo, com as 3 cartas do herói.
+   - Tocar em um herói põe na primeira vaga livre, começando pela frente. Tocar de novo tira.
+   - Tocar em quem está em uma vaga de trás troca esse herói com o da frente.
+   - O botão Aleatório sorteia os 3. O último time usado já vem montado.
 3. **Tutorial:** 5 páginas curtas, na primeira vez.
 4. **Duelo.**
 5. **Resultado:** próximo duelo ou revanche, mudar o time, menu.
+
+**Coleção** (pelo menu): as 29 cartas, em uma fila por herói, com as neutras no fim. Tem filtro por reino. Tocar em uma carta ou herói mostra em tamanho grande, com o texto. É só consulta: todas as cartas já estão liberadas.
 
 Durante o duelo, a pausa tem opções, lista de símbolos e desistir.
 
@@ -256,7 +261,7 @@ Durante o duelo, a pausa tem opções, lista de símbolos e desistir.
 - **Raio amarelo:** carga. **Hexágono azul:** gema. As formas são diferentes de propósito.
 - **Prévia de dano:** a barra do inimigo pisca e mostra quanto ele vai perder antes de confirmar.
 - **Etiqueta da troca:** ao arrastar um herói, aparecem o custo e o resultado.
-- **Tabela do herói:** quanto vale a Entrada com 0, 1, 2 e 3 cargas.
+- **Janela do herói:** vida, golpe, cargas e os dois efeitos em texto. Já teve uma tabela de ícones com o valor para cada carga, retirada porque poluía.
 - **Golpe verde:** está maior que o normal do herói.
 - **Botão ATACAR pulsando:** não há mais nada que você possa pagar.
 - **Bordas vermelhas:** seu herói da frente tem 4 de vida ou menos.
@@ -269,6 +274,9 @@ Durante o duelo, a pausa tem opções, lista de símbolos e desistir.
 | Momento | Resposta |
 |---|---|
 | Passar por uma carta | Ela cresce, as vizinhas abrem espaço, som curto |
+| Escolher herói | Ele voa da lista até a vaga e chega com batida, luz e faíscas na cor do reino; na lista fica cinza com o selo NO TIME |
+| Time completo | Os três brilham, a tela ondula e o botão LUTAR pulsa |
+| Time aleatório | Um brilho corre pelos heróis antes de cada sorteado |
 | Jogar carta | Voa ao centro, brilha na cor do reino e se desfaz; cartas seguidas mostram COMBO |
 | Golpe | Recuo, avanço, batida, corte de luz, tremor e uma pausa curta no tempo |
 | Dano | Número, tremor e partículas crescem com o valor |
@@ -316,10 +324,10 @@ Ilustrações do projeto Soulstones, fundos escuros e desfocados, e molduras na 
 ### Metas
 | Medida | Meta | Hoje |
 |---|---|---|
-| Vitórias de cada herói | 45% a 55% | 40% a 58% |
-| Quem começa vence | 48% a 52% | cerca de 45% |
+| Vitórias de cada herói | 45% a 55% | 42% a 57% |
+| Quem começa vence | 48% a 52% | cerca de 48% |
 | Duração | 5 a 7 rodadas | 5 rodadas |
-| Trocas por partida, somando os dois lados | 3 ou mais | cerca de 4 |
+| Trocas por partida, somando os dois lados | 3 ou mais | pouco mais de 3 |
 | Partidas travadas | 0 | 0 |
 
 As metas são uma proposta para guiar os ajustes. Pode mudá-las.
@@ -327,9 +335,11 @@ As metas são uma proposta para guiar os ajustes. Pode mudá-las.
 ### Vitórias por herói
 720 partidas do computador contra ele mesmo, jogando como o segundo rival, com times ao acaso. Margem de uns 3 pontos.
 
-| Bonsilf | Estêvão | Lira | Magnus | Nara | Narakayí | Lucille | Mugen | Aiyra |
+| Bonsilf | Estêvão | Lira | Nara | Lucille | Narakayí | Magnus | Mugen | Aiyra |
 |---|---|---|---|---|---|---|---|---|
-| 58% | 52% | 52% | 52% | 50% | 48% | 47% | 47% | 40% |
+| 57% | 54% | 51% | 51% | 49% | 48% | 47% | 46% | 42% |
+
+Com a Fúria na rodada 5, as partidas longas encurtaram: 8 em cada 10 duram de 3,5 a 7 rodadas. Antes iam até 9 ou 10.
 
 ### O que esses números não dizem
 O computador não é uma pessoa. Antes da mudança de efeitos, Nara vencia 52% nas simulações, mas era sentida como forte demais por quem jogava. **Quando os dois discordam, vale a sensação de quem joga.**
@@ -337,7 +347,7 @@ O computador não é uma pessoa. Antes da mudança de efeitos, Nara vencia 52% n
 ### Pontos de atenção
 1. **Bonsilf** está no topo. Foi mantida por escolha. Primeiro ajuste a tentar: golpe de 3 para 2.
 2. **Aiyra** está embaixo. Não foi reforçada mais porque antes parecia forte demais.
-3. **Quem começa** tem uma pequena desvantagem. Possíveis ajustes: 3 gemas no primeiro turno, ou 5 cartas iniciais para os dois.
+3. **Quem começa** melhorou com a Fúria mais cedo e está perto do equilíbrio. Se voltar a cair, possíveis ajustes: 3 gemas no primeiro turno, ou 5 cartas iniciais para os dois.
 
 ---
 
@@ -374,6 +384,7 @@ O computador não é uma pessoa. Antes da mudança de efeitos, Nara vencia 52% n
 | Votação | Sete heróis ganharam efeitos novos. Lucille e Bonsilf ficaram como estavam. |
 | Ajuste | Golpes de 6 heróis mudaram, a cura de Aiyra subiu e o veneno de Mugen ganhou limite de 2. |
 | Versão web | Publicada no GitHub Pages. |
+| Menus e ritmo | Fúria da rodada 9 para a 5. Nova tela de montar o time, com sorteio. Coleção de cartas. Saíram o nome "Linha de Frente" e a tabela de cargas. |
 
 ### Ideias recusadas
 | Ideia | Por que não |

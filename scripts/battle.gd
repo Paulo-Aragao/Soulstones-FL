@@ -382,7 +382,7 @@ func _previa(x: Dictionary) -> void:
 func detalhe(h: HeroView) -> void:
 	var d: Dictionary = Data.HEROIS[h.id]
 	Sfx.play("click")
-	modal = UI.painel(Rect2(50, 470, 980, 800), Color(0.04, 0.05, 0.1, 0.98), Data.cor(h.id))
+	modal = UI.painel(Rect2(50, 560, 980, 650), Color(0.04, 0.05, 0.1, 0.98), Data.cor(h.id))
 	modal.z_index = 60
 	ui.add_child(modal)
 	modal.add_child(UI.caixa(UI.label(d.nome, 60, Color("ffe9c0"), UI.titulo()), Rect2(50, 26, 880, 74)))
@@ -394,19 +394,10 @@ func detalhe(h: HeroView) -> void:
 		var t := UI.label(d.apoio if k == 0 else d.entrada, 36)
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		modal.add_child(UI.caixa(t, Rect2(50, y + 50, 880, 92)))
-	var agora := -1 if h.idx == r_f[h.lado] else _cargas(h.lado, h.idx)
-	for k in 4:
-		var on := k == mini(agora, 3)
-		var q := UI.painel(Rect2(60 + k * 218, 496, 206, 146), Color(0.30, 0.23, 0.04) if on else Color(0.08, 0.09, 0.15), Data.IC_COR.carga if on else Color(0.35, 0.36, 0.45))
-		var cargas := agora if on else k
-		q.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		q.add_child(UI.linha([["carga", str(cargas)]], Rect2(0, 8, 206, 54), 34))
-		q.add_child(UI.linha(Data.entrada_ic(h.id, cargas), Rect2(0, 62, 206, 72), 48 if d.en.size() < 3 else 36))
-		modal.add_child(q)
 	if _pode_trocar(h):
-		modal.add_child(UI.botao("ENTRAR  (1 GEMA)", Rect2(240, 666, 500, 104), Data.cor(h.id), func(): fechar_modal(); _agir({"a": "swap", "i": h.idx}), 38))
+		modal.add_child(UI.botao("ENTRAR  (1 GEMA)", Rect2(240, 514, 500, 104), Data.cor(h.id), func(): fechar_modal(); _agir({"a": "swap", "i": h.idx}), 38))
 	else:
-		modal.add_child(UI.caixa(UI.label("Toque para fechar", 30, Color("9aa0b8")), Rect2(50, 700, 880, 50)))
+		modal.add_child(UI.caixa(UI.label("Toque para fechar", 30, Color("9aa0b8")), Rect2(50, 550, 880, 50)))
 	modal.gui_input.connect(func(e: InputEvent): if e is InputEventMouseButton and e.pressed: fechar_modal())
 	_abre(modal)
 

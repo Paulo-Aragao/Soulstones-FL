@@ -1,4 +1,4 @@
-# Soulstones: Linha de Frente (protótipo em Godot 4.8)
+# Soulstones (protótipo em Godot 4.8)
 
 **Jogar no navegador:** https://paulo-aragao.github.io/Soulstones-FL/
 
@@ -10,7 +10,7 @@
 - Balancear heróis e cartas: `scripts/data.gd` (todos os números ficam lá)
 - Regras: `scripts/rules.gd` | Inimigo: `scripts/ai.gd` | Luta na tela: `scripts/battle.gd` | Efeitos: `scripts/fx.gd`
 - Testar regras e equilíbrio: `Godot --headless --path . -s tools/testes.gd -- 200`
-- Teste visual com capturas: `bash tools/rodar.sh C:/pasta --rapido`
+- Teste visual com capturas: `bash tools/rodar.sh C:/pasta --rapido`  (`--menus` testa só os menus)
 
 As artes são cópias reduzidas das suas (`tools/preparar_assets.py`). Os sons foram criados por código (`tools/gerar_sons.py`).
 Bordas: Kenney (CC0). Fonte: Cinzel (OFL).

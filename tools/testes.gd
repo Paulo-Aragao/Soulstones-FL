@@ -75,7 +75,7 @@ func unit() -> void:
 	r = novo(["narakayi", "aiyra", "lira"], ["narakayi", "lucille", "mugen"])
 	r.s[0].h[0][1] = 1; mao(r, ["ataque_machado"]); r.act({"a": "play", "i": 0}); ok(r.s[0].h[0][1] == 1, "dano proprio nao mata")
 	r.s[1].h[1][1] = 0; r.s[1].h[0][1] = 1; mao(r, ["flecha_comum"]); r.act({"a": "play", "i": 0}); ok(r.winner == 0, "vence com 2 quedas")
-	r.turn = 16; ok(r.furia() == 1, "furia comeca"); r.turn = 20; ok(r.furia() == 3, "furia cresce")
+	r.turn = 7; ok(r.furia() == 0, "sem furia ate a rodada 4"); r.turn = 8; ok(r.furia() == 1, "furia comeca na rodada 5"); r.turn = 9; ok(r.furia() == 1, "furia igual para os dois"); r.turn = 12; ok(r.furia() == 3, "furia cresce")
 	for id in Data.HEROIS:
 		ok(ResourceLoader.exists("res://assets/heroes/%s.png" % id), "arte " + id)
 		for c in Data.HEROIS[id].cartas: ok(Data.CARTAS.has(c), "carta " + c)
@@ -119,6 +119,7 @@ func sim() -> void:
 	var args := OS.get_cmdline_user_args()
 	var N := int(args[0]) if args.size() > 0 else 200
 	if args.size() > 1: Data.VIDA = int(args[1])
+	if args.size() > 2: Data.FURIA_TURNO = int(args[2])   # turno = (rodada - 1) * 2
 	var w := {}; var prim := 0; var tt := []; var tr := 0; var trava := 0
 	for h in Data.HEROIS: w[h] = [0, 0]
 	var t0 := Time.get_ticks_msec()

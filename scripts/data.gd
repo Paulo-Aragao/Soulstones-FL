@@ -3,7 +3,7 @@ extends RefCounted
 ## Todos os numeros do jogo ficam aqui. Mude aqui para balancear.
 
 static var VIDA := 16
-const FURIA_TURNO := 16   # a partir daqui o golpe cresce 1 por rodada (evita partida sem fim)
+static var FURIA_TURNO := 8   # turno 8 = rodada 5: daqui em diante o golpe cresce 1 por rodada
 const GEMAS := 3
 const CARGA_MAX := 3
 const MAO_MAX := 8
