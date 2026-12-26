@@ -30,7 +30,10 @@ var barra: ColorRect
 var fantasma: ColorRect
 var previa: ColorRect
 var aura: Sprite2D
-var escudo: Sprite2D
+var esc_n := Node2D.new()     # icone de escudo com o numero, acima do coracao
+var numeros: Array = []       # vida e golpe, que tambem aparecem nos menus
+const ESC_POS := Vector2(-150, 88)
+var t_esc: Tween
 var l_esc: Label
 var fase := randf() * TAU
 var cor := Color.WHITE
@@ -48,15 +51,15 @@ func _init(hid := "lucille", l := 0, i := 0) -> void:
 	add_child(som)
 	add_child(corpo)
 	arte = Sprite2D.new()
-	arte.texture = load("res://assets/heroes/%s.png" % id)
-	arte.scale = TAM / arte.texture.get_size()
+	arte.texture = ArteHeroi.textura(id, lado)
+	UI.nitido(arte)
 	mat = ShaderMaterial.new()
-	mat.shader = load("res://shaders/hero.gdshader")
+	mat.shader = load("res://shaders/hero_px.gdshader")
 	mat.set_shader_parameter("cor", cor)
 	arte.material = mat
 	corpo.add_child(arte)
 	var nome := UI.label(Data.HEROIS[id].nome, 40, Color("fff3d6"), UI.titulo(), 12)
-	corpo.add_child(UI.caixa(nome, Rect2(-190, 128, 380, 52)))
+	corpo.add_child(UI.caixa(nome, Rect2(-190, 132, 380, 52)))
 	l_nome = nome
 	# barra de vida: rastro branco atras, vida na frente, previa de dano por cima
 	var fb := ColorRect.new(); fb.color = Color(0, 0, 0, 0.8)
@@ -69,14 +72,17 @@ func _init(hid := "lucille", l := 0, i := 0) -> void:
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		corpo.add_child(b)
 	fb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	corpo.add_child(UI.sprite(UI.tex("gem"), 104, Vector2(-150, 212), Color(0.95, 0.12, 0.2)))
-	corpo.add_child(UI.sprite(UI.tex("gem_frame"), 120, Vector2(-150, 212), Color(1.3, 1.1, 0.8)))
+	var cora := UI.sprite(UI.tex("vida"), 130, Vector2(-150, 214))
+	corpo.add_child(cora)
 	l_hp = UI.label(str(hp), 54, Color.WHITE, null, 14)
 	corpo.add_child(UI.caixa(l_hp, Rect2(-210, 176, 120, 70)))
-	atk_ic = UI.sprite(UI.tex("gemicon"), 104, Vector2(150, 212), Color(1.0, 0.72, 0.3))
+	atk_ic = UI.sprite(UI.tex("golpe"), 126, Vector2(156, 218))
 	corpo.add_child(atk_ic)
 	l_atk = UI.label("2", 54, Color.WHITE, null, 14)
-	corpo.add_child(UI.caixa(l_atk, Rect2(90, 176, 120, 70)))
+	corpo.add_child(UI.caixa(l_atk, Rect2(96, 182, 120, 70)))
+	numeros = [fb, barra, cora, l_hp, atk_ic, l_atk]
+	l_atk.text = str(Data.HEROIS[id].golpe)
+	corpo.move_child(l_nome, -1)      # o nome fica por cima das pontas das espadas
 	var fp := UI.painel(Rect2(-104, -290, 208, 74), Color(0.04, 0.05, 0.1, 0.92), Color("ffe04a"))
 	_sem_mouse(fp)
 	corpo.add_child(fp)
@@ -104,11 +110,11 @@ func _init(hid := "lucille", l := 0, i := 0) -> void:
 	ven.add_child(UI.caixa(l_ven, Rect2(34, 48, 80, 70)))
 	ven.visible = false
 	corpo.add_child(ven)
-	escudo = UI.sprite(UI.tex("gem_frame"), 640, Vector2(0, -10), Color(0.5, 0.9, 1.6, 0.0))
-	escudo.material = UI.aditivo()
-	corpo.add_child(escudo)
-	l_esc = UI.label("", 60, Color("aef0ff"), null, 16)
-	corpo.add_child(UI.caixa(l_esc, Rect2(60, 80, 130, 80)))
+	esc_n.position = ESC_POS; esc_n.visible = false
+	corpo.add_child(esc_n)
+	esc_n.add_child(UI.sprite(UI.tex("defesa"), 132))
+	l_esc = UI.label("", 54, Color.WHITE, null, 14)
+	esc_n.add_child(UI.caixa(l_esc, Rect2(-60, -40, 120, 70)))
 
 func _sem_mouse(c: Control) -> void:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -124,11 +130,9 @@ func _process(dt: float) -> void:
 func contem(p: Vector2) -> bool:
 	return not morto and Rect2(-TAM / 2, TAM).has_point(to_local(p))
 
-## So a ilustracao e o nome, para menus: sem vida, golpe, cargas nem faixas.
-func so_arte() -> void:
-	for c in corpo.get_children(): c.visible = c == arte or c == l_nome
-	l_nome.add_theme_font_size_override("font_size", 58)
-	UI.caixa(l_nome, Rect2(-196, 176, 392, 76))
+## Para menus: arte, nome e, se pedido, vida e golpe. Sem cargas nem faixas.
+func so_arte(com_numeros := true) -> void:
+	for c in corpo.get_children(): c.visible = c == arte or c == l_nome or com_numeros and c in numeros
 
 func set_frente(f: bool) -> void:
 	frente = f
@@ -165,7 +169,7 @@ func set_hp(v: int) -> void:
 func set_carga(v: int) -> void:
 	for k in 3:
 		var on := k < v
-		pips[k].modulate = Color(1.9, 1.5, 0.35) if on else APAGADO
+		pips[k].modulate = Color(1.5, 1.4, 1.1) if on else APAGADO
 		if on and k >= carga: _pop(pips[k], 2.2, 60.0 / 128.0)
 	carga = v
 	if v < Data.CARGA_MAX and not frente: aura.modulate.a = 0.0
@@ -176,20 +180,41 @@ func set_entrada(c: int) -> void:
 	var subiu := c > ent_c and ent_c >= 0
 	ent_c = c
 	var e: Array = Data.HEROIS[id].en
-	UI.encher(l_ent, [["entra", ""], ["carga", str(c), Color("ffe88a")], ["vira", ""]] + Data.entrada_ic(id, c), 37 if e.size() < 4 else 33)
+	var itens: Array = [["entra", ""], ["carga", str(c), Color("ffe88a")], ["vira", ""]] + Data.entrada_ic(id, c)
+	UI.encher(l_ent, itens, mini(37 if e.size() < 4 else 33, UI.tam_linha(itens, 388.0)))
 	if subiu: _pop(l_ent, 1.35)
 
+## O contorno azul sobe em volta da carta; o icone nasce grande no meio e vai para cima do coracao.
 func set_escudo(v: int) -> void:
+	var antes := int(l_esc.text)
+	if v == antes: return
 	l_esc.text = str(v) if v > 0 else ""
-	var t := create_tween()
+	if t_esc: t_esc.kill()
+	t_esc = create_tween()
+	var forca := func(x: float): mat.set_shader_parameter("escudo", x)
 	if v > 0:
-		escudo.scale = Vector2.ONE * 2.2
-		t.set_parallel()
-		t.tween_property(escudo, "modulate:a", 0.75, 0.15)
-		t.tween_property(escudo, "scale", Vector2(3.1, 3.5), 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-		_pop(l_esc, 1.8)
+		esc_n.visible = true; esc_n.modulate.a = 1.0
+		if v < antes:      # segurou parte do golpe
+			esc_n.position = ESC_POS; esc_n.scale = Vector2.ONE * 1.6
+			t_esc.tween_property(esc_n, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			mat.set_shader_parameter("escudo", 1.0)
+			return
+		if antes == 0:
+			esc_n.position = Vector2(0, -60); esc_n.scale = Vector2.ONE * 1.4
+			t_esc.tween_property(esc_n, "scale", Vector2.ONE * 2.6, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			t_esc.parallel().tween_method(forca, 0.0, 1.0, 0.4)
+			t_esc.tween_interval(0.08)
+			t_esc.tween_property(esc_n, "position", ESC_POS, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			t_esc.parallel().tween_property(esc_n, "scale", Vector2.ONE, 0.22)
+		else:
+			esc_n.position = ESC_POS; esc_n.scale = Vector2.ONE * 1.6
+			t_esc.tween_property(esc_n, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			mat.set_shader_parameter("escudo", 1.0)
 	else:
-		t.tween_property(escudo, "modulate:a", 0.0, 0.2)
+		t_esc.tween_method(forca, 1.0, 0.0, 0.25)
+		t_esc.parallel().tween_property(esc_n, "scale", Vector2.ONE * 1.5, 0.2)
+		t_esc.parallel().tween_property(esc_n, "modulate:a", 0.0, 0.2)
+		t_esc.tween_callback(esc_n.hide)
 
 func mostrar_previa(novo: int) -> void:
 	if t_prev: t_prev.kill()

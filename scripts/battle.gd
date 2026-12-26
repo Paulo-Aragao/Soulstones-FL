@@ -25,7 +25,6 @@ var mao: Array[CardView] = []
 var mao_ini: Array[Sprite2D] = []
 var gemas := [[], []]
 var n_gem := [0, 0]
-var quedas := [[], []]   # caveiras: 3 acesas = derrota
 var l_dica: Label
 var bt_fim: Control
 var ui := Node2D.new()
@@ -54,10 +53,8 @@ func wait(t: float) -> void:
 
 func _ready() -> void:
 	add_child(palco)
-	fundo = Sprite2D.new()
-	fundo.texture = load("res://assets/bg/%s.png" % rival.bg)
-	fundo.centered = false
-	fundo.position = Vector2(-60, -100); fundo.scale = Vector2(1.11, 1.105)
+	fundo = UI.fundo(rival.bg)
+	fundo.position = Vector2(-60, -100); fundo.scale *= Vector2(1.11, 1.105)
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/fundo.gdshader")
 	m.set_shader_parameter("cor_a", Data.cor(rival.time[0]))
@@ -88,15 +85,15 @@ func _ready() -> void:
 func _vagalumes() -> CPUParticles2D:
 	var c := CPUParticles2D.new()
 	c.position = Vector2(540, 960)
-	c.texture = UI.glow(); c.material = UI.aditivo()
+	c.material = UI.aditivo()
 	c.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE; c.emission_rect_extents = Vector2(560, 960)
 	c.amount = 46; c.lifetime = 7.0; c.preprocess = 7.0
 	c.gravity = Vector2(0, -8); c.initial_velocity_min = 10; c.initial_velocity_max = 40; c.spread = 180
-	c.scale_amount_min = 0.05; c.scale_amount_max = 0.16
 	var g := Gradient.new()
 	g.set_color(0, Color(1, 1, 1, 0)); g.set_color(1, Color(1, 1, 1, 0)); g.add_point(0.5, Color.WHITE)
 	c.color_ramp = g
 	c.color = Color(1.2, 1.5, 1.0, 0.8)
+	FxPx.particulas(c, 11.0, 0)
 	return c
 
 func _hud() -> void:
@@ -109,13 +106,10 @@ func _hud() -> void:
 			var pos := Vector2(66 + k * 74, 1478) if p == 0 else Vector2(172 + k * 50, 112)
 			var w := 72.0 if p == 0 else 46.0
 			var s := UI.sprite(UI.tex("gem"), w * 0.84, pos)
-			var f := UI.sprite(UI.tex("gem_frame"), w, pos, Color(1.3, 1.1, 0.75))
+			var f := UI.sprite(UI.tex("gem_frame"), w, pos)
 			ui.add_child(f); ui.add_child(s)
 			s.set_meta("b", s.scale); s.set_meta("f", f)
 			gemas[p].append(s)
-		for k in 3:
-			var c := UI.sprite(UI.tex("t_curse"), 74.0 if p == 0 else 54.0, Vector2(470 + k * 84, 1478) if p == 0 else Vector2(450 + k * 60, 112), Color(0.3, 0.3, 0.36, 0.7))
-			ui.add_child(c); quedas[p].append(c)
 	l_dica = UI.label("", 30, Color("fff0c0"), null, 12)
 	ui.add_child(UI.caixa(l_dica, Rect2(40, 1376, 640, 50)))
 	l_dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -550,8 +544,8 @@ func _ev(e: Dictionary) -> void:
 		"shield":
 			var h: HeroView = hv[e.s][r_f[e.s]]
 			h.set_escudo(e.v)
-			fx.clarao(h.position, Color(0.4, 0.8, 1.4), 760, 0.35)
-			fx.numero(h.position + Vector2(0, -60), "ESCUDO +%d" % e.n, Color("aef0ff"), 60)
+			fx.subir(h.position + Vector2(0, 120), Color(0.4, 0.75, 1.0), Vector2(170, 120), 22)
+			fx.numero(h.position + Vector2(0, 90), "ESCUDO +%d" % e.n, Color("aef0ff"), 60)
 			Sfx.play("shield")
 			await wait(0.3)
 		"passive":
@@ -738,12 +732,6 @@ func _ev_ko(e: Dictionary) -> void:
 	var ultimo := r.winner >= 0
 	Engine.time_scale = 1.0
 	Sfx.play("ko")
-	var cv: Sprite2D = quedas[e.s][mini(2, quedas[e.s].filter(func(x): return x.has_meta("on")).size())]
-	cv.set_meta("on", true)
-	cv.modulate = Color(1.7, 0.45, 0.4)
-	var base := cv.scale
-	cv.scale = base * 2.6
-	create_tween().tween_property(cv, "scale", base, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	fx.tremer(1.0)
 	fx.onda(h.position, 0.8)
 	fx.clarao(h.position, Color(1.0, 0.9, 0.7), 1700, 0.5)

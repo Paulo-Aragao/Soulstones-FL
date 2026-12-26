@@ -79,9 +79,10 @@ func unit() -> void:
 	r.s[1].h[1][1] = 0; r.s[1].h[2][1] = 0; r.s[1].h[0][1] = 1; mao(r, ["flecha_comum"]); r.act({"a": "play", "i": 0}); ok(r.winner == 0, "vence com as 3 quedas")
 	r.turn = 7; ok(r.furia() == 0, "sem furia ate a rodada 4"); r.turn = 8; ok(r.furia() == 1, "furia comeca na rodada 5"); r.turn = 9; ok(r.furia() == 1, "furia igual para os dois"); r.turn = 12; ok(r.furia() == 3, "furia cresce")
 	for id in Data.HEROIS:
-		ok(ResourceLoader.exists("res://assets/heroes/%s.png" % id), "arte " + id)
+		var a: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/herois/herois.json")).get(id, {})
+		for k in ["sprite", "fundo"]: ok(a.has(k) and ResourceLoader.exists("res://assets/herois/" + str(a[k])), "arte %s de %s" % [k, id])
 		for c in Data.HEROIS[id].cartas: ok(Data.CARTAS.has(c), "carta " + c)
-	for c in Data.CARTAS: ok(ResourceLoader.exists("res://assets/cards/%s.png" % c), "arte " + c)
+	for c in Data.CARTAS: ok(ResourceLoader.exists("res://assets/pixel/cards/%s.png" % c), "arte " + c)
 	# o valor mostrado na faixa de entrada precisa ser igual ao que a regra faz
 	for id in Data.HEROIS:
 		for c in 4:
@@ -92,7 +93,7 @@ func unit() -> void:
 			r.s[1].hand = [[901, "bencao"], [902, "bencao"], [903, "bencao"]]; mao(r, [])
 			r.s[0].h[1][2] = c
 			r.take(); r.act({"a": "swap", "i": 1})
-			var k := {"dano": 0, "cura": 0, "escudo": 0, "compra": 0, "rouba": 0, "veneno": 0}
+			var k := {"dano": 0, "cura": 0, "escudo": 0, "compra": 0, "rouba": 0, "descarta": 0, "veneno": 0}
 			for e in r.take():
 				match e.t:
 					"dmg": if e.s == 1: k.dano += e.n
@@ -100,8 +101,10 @@ func unit() -> void:
 					"shield": k.escudo += e.n
 					"draw": k.compra += 1
 					"steal": k.rouba += 1
+					"discard": if e.s == 1: k.descarta += 1
 					"poison": k.veneno += e.get("n", 0)
 			var tipo: String = {"tras": "dano", "dreno": "dano"}.get(Data.HEROIS[id].en[0], Data.HEROIS[id].en[0])
+			if id == "bonsilf" and c >= 3: tipo = "rouba"   # com 3 cargas rouba em vez de descartar
 			ok(k[tipo] == Data.entrada_v(id, c), "faixa de %s com %d cargas: mostra %d, faz %d" % [id, c, Data.entrada_v(id, c), k[tipo]])
 	print("testes de regra: ", "OK" if falhas == 0 else "%d falhas" % falhas)
 func partida(a: Array, b: Array, na: int, nb: int, first: int) -> Array:

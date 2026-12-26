@@ -289,11 +289,16 @@ func enter(p: int, i: int, troca: bool) -> void:
 			if winner < 0 and s[o].h[alvo][1] <= 0: draw(p, 2)
 		"mugen": envenenar(o, s[o].f, mini(c, 2))
 		"bonsilf":
-			for k in (2 if c >= 3 else 1):
-				if s[o].hand.is_empty() or q.hand.size() >= Data.MAO_MAX: break
-				var x: Array = s[o].hand.pop_at(rng.randi_range(0, s[o].hand.size() - 1))
-				q.hand.append(x)
-				e({"t": "steal", "s": p, "u": x[0], "c": x[1]})
+			# sem carga: descarta 1 carta do inimigo. Com 3 cargas: rouba 1 em vez disso
+			if c >= 3:
+				if not s[o].hand.is_empty() and q.hand.size() < Data.MAO_MAX:
+					var r: Array = s[o].hand.pop_at(rng.randi_range(0, s[o].hand.size() - 1))
+					q.hand.append(r)
+					e({"t": "steal", "s": p, "u": r[0], "c": r[1]})
+			elif not s[o].hand.is_empty():
+				var d: Array = s[o].hand.pop_at(rng.randi_range(0, s[o].hand.size() - 1))
+				s[o].disc.append(d)
+				e({"t": "discard", "s": o, "u": d[0], "c": d[1]})
 	e({"t": "entered", "s": p})
 
 func play(idx: int) -> void:

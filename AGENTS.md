@@ -1,6 +1,6 @@
 # AGENTS.md: guia para agents
 
-Leia antes de mexer no projeto. As regras e intenções do jogo estão em [docs/GDD.md](docs/GDD.md).
+Leia antes de mexer no projeto. As regras e intenções do jogo estão em [docs/GDD.md](docs/GDD.md). **Pedido para colocar ou trocar arte: siga [docs/ARTES.md](docs/ARTES.md).**
 
 ## Resumo
 Jogo de cartas 1x1 contra o computador, em **Godot 4.8 / GDScript**, tela vertical 1080x1920. Um herói na frente, dois atrás juntando carga, e trocar na hora certa é o centro do jogo.
@@ -17,6 +17,7 @@ Jogo de cartas 1x1 contra o computador, em **Godot 4.8 / GDScript**, tela vertic
 | `scripts/ai.gd` (`AI`) | Escolhe jogadas simulando cópias das regras | `Rules`, `Data` |
 | `scripts/battle.gd` (`Battle`) | Tela do duelo: entrada do jogador e animação dos eventos | todos |
 | `scripts/hero_view.gd` (`HeroView`) | Desenho de um herói, 400x560, centro na origem | `UI`, `Data` |
+| `scripts/arte_heroi.gd` (`ArteHeroi`) | Monta a imagem da carta do herói a partir de `assets/herois/herois.json` | `UI`, `Data` |
 | `scripts/card_view.gd` (`CardView`) | Desenho de uma carta, 280x392 | `UI`, `Data` |
 | `scripts/fx.gd` (`FX`) | Partículas, números, orbes, tremor, pausa no tempo | `UI`, `Sfx` |
 | `scripts/ui.gd` (`UI`) | Peças: `label`, `caixa`, `painel`, `botao`, `linha` (ícones), `sprite`, `glow` | `Sfx`, `Data` |
@@ -27,7 +28,7 @@ Jogo de cartas 1x1 contra o computador, em **Godot 4.8 / GDScript**, tela vertic
 | `scripts/colecao.gd` (`Colecao`) | Lista de todas as cartas, com rolagem própria, filtro e ampliação | `HeroView`, `CardView`, `UI` |
 | `scripts/main.gd` | Troca de telas, progresso e save | todos |
 | `scripts/sfx.gd` (`Sfx`, autoload) | Sons, música e opções | nada |
-| `shaders/` | `hero` (moldura, clarão, queima), `fundo`, `post` (tela inteira), `guia` (escurece a tela e abre buracos nos alvos da aula) | |
+| `shaders/` | `hero_px` (clarão, queima, contornos, escudo), `efeito_px` (explosão e corte), `fundo`, `post` (tela inteira), `guia` (escurece a tela e abre buracos nos alvos da aula) | |
 
 **Regra de ouro: `data`, `rules` e `ai` nunca conhecem a tela.** É isso que permite testar sem janela e simular centenas de partidas.
 
@@ -73,18 +74,18 @@ Só em `data.gd`. **Atenção:** os valores da Entrada existem em dois lugares: 
 
 ### Criar uma carta
 1. Entrada em `Data.CARTAS`, com efeitos que já existem.
-2. Imagem `assets/cards/<id>.png`, 400x300.
+2. Ícone 16x16: linha e coluna da folha em `CARTAS`, em `tools/pixel.py`.
 3. Colocar o id em `cartas` de um herói.
 
-Para um efeito novo: tratar em `Rules.play()`, `Data.texto()` e `Data.icones()`, com ícone em `tools/gerar_icones.py`, cor em `IC_COR` e linha em `SIMBOLOS`.
+Para um efeito novo: tratar em `Rules.play()`, `Data.texto()` e `Data.icones()`, com ícone em `tools/icones.py`, cor em `IC_COR` e linha em `SIMBOLOS`.
 
 ### Criar um herói
 1. `Data.HEROIS` e `Data.ORDEM`. Campos `ap` (ícones do Apoio), `en` (`[ícone, [valores de 0 a 4 cargas], sufixo, extras]`), `apoio`, `entrada`, `cartas`.
 2. Apoio: usar `atras(lado, "id")` no ponto certo de `rules.gd` e emitir `passive`.
 3. Entrada: caso em `Rules.enter()`.
-4. Imagem `assets/heroes/<id>.png`, 640x896.
+4. Rode `python tools/pixel.py`: cria um vulto na cor do reino e a linha em `herois.json`. A arte entra depois pelo editor (ver [docs/ARTES.md](docs/ARTES.md)). Mantenha a ordem `nome`, `reino`, `golpe` na entrada: `molduras.py` lê o `data.gd` por texto.
 5. Testes em `tools/testes.gd` e uma simulação.
-6. A lista da tela de escolha comporta 10 heróis (2 filas de 5). Com mais, precisa ser redesenhada. A Coleção se ajusta sozinha.
+6. A tela de escolha tem 12 posições: 6 colunas, uma por reino, 2 heróis cada (`POR_REINO`). A posição sai do reino, e a vaga sem herói mostra "EM BREVE" (`_reinos()`). Um terceiro herói no mesmo reino não cabe sem redesenhar. A Coleção se ajusta sozinha.
 
 ### Criar um evento
 Emitir com `e({"t": ...})` nas regras e tratar em `Battle._ev()`. Evento sem tratamento é ignorado em silêncio.
@@ -96,6 +97,29 @@ Emitir com `e({"t": ...})` nas regras e tratar em `Battle._ev()`. Evento sem tra
 4. Em `Guia._pronta()`, a condição (em geral `marcas.has("id")`), e em `Guia._alvos()` o que destacar.
 
 Sem isso a mecânica funciona, mas ninguém é avisado. Aula vista fica em `jogo.cfg`, chave `guia`.
+
+### Visual pixel art
+- É o **único visual**, decisão do autor. O antigo (ilustrações, Cinzel, painéis lisos) foi removido e só existe no histórico do Git.
+- `python tools/pixel.py` gera `assets/pixel/` a partir de `arte_pixel/`. Depois, `--import`. As duas pastas ficam **fora do Git**: há artes de terceiros sem licença conferida. **Sem `assets/pixel/` o jogo não abre direito**, então uma cópia nova do repositório não roda nem exporta. A versão web leva `assets/pixel/` e os provisórios, porque o autor pediu para publicar como estava. Lembre isso a ele antes de cada publicação, até a lista de [docs/ARTES.md](docs/ARTES.md) fechar.
+- `UI.arte("cards/muro")` lê de `assets/pixel/`. Os ícones das cartas têm 16x16; a escolha de cada um está em `CARTAS`, em `pixel.py`.
+- Do autor, dentro do Git: `assets/ui/logo.png` (menu) e `assets/ui/s.png` (ícone do programa e verso das cartas).
+- Autorais: lucille, aiyra, magnus, estevao, bonsilf e narakayi. Provisórios: nara, lira, mugen e todos os cenários. O autor está desenhando o resto. Sprite, cenário, posição e zoom de cada um ficam em `assets/herois/herois.json`, editado por `EDITAR_HEROIS.bat` (`tools/editor_herois.py` e `tools/editor/index.html`). **Não mude valores que o autor ajustou.** Passo a passo: [docs/ARTES.md](docs/ARTES.md).
+- A conta que monta a carta existe duas vezes, no jogo (`ArteHeroi._compor`) e no editor (`compor`). Mudou uma, mude a outra.
+- Rodando pelo Godot, `ArteHeroi` lê os PNG direto da pasta e percebe mudanças. No jogo exportado, usa os importados. Montar uma carta leva uns 15 ms no computador; por isso `adianta()` monta todas aos poucos durante o menu.
+- `pixel.py` só cria provisório para herói sem arte: não mexe no que já existe. Para as cartas de uso, `arte_pixel/cartas/<id>.png` e `ATUALIZAR_ARTES.bat`.
+- O editor só atende `127.0.0.1`, confere `Host` e um cabeçalho próprio, e só grava os nomes esperados. Mantenha assim.
+- Cartas sem moldura interna: a arte vai até a borda dourada (`arte_carta()`), com o nome por cima da base. Tamanho útil: 64x64.
+- Sem caveiras no duelo, decisão do autor: o herói destruído já mostra a queda.
+- Escudo: contorno azul e reflexo em `hero_px.gdshader` (`escudo`), mais o ícone `defesa` com o número, acima do coração.
+- Molduras e cenários: `tools/molduras.py`. Cartas: 74x102 com pixel de 4. Heróis: 78x107 com pixel de 6; saem só a janela e a moldura de cada reino, e o jogo junta o resto. O pixel do herói pode ser menor que o da moldura, por causa do zoom.
+- Painéis e botões: `UI.painel` usa três camadas de 24x24 (`painel_*` e `botao_*`): fundo e detalhe recebem a cor pedida, o ouro é fixo. Abaixo de 80 de altura entra a versão fina (`_3`). O verso da carta sai de `verso()`.
+- Efeitos: `scripts/fx_px.gd` e `shaders/efeito_px.gdshader`. `UI.glow()` devolve o brilho granulado. Em `fundo.gdshader`, as luzes seguem uma grade e o cenário não balança.
+- Letra: `UI.titulo()` devolve Jersey 15 (OFL), em títulos, botões e nomes; `UI.label` aumenta 30%, porque ela é pequena. Textos corridos e números seguem na letra lisa, mais legível.
+- Gemas e ícones: `tools/icones.py`, desenhados em texto, letra por pixel. Já saem coloridos com as cores de `IC_COR`. Só `gem` é cinza, para o jogo tingir.
+- As pernas ficam atrás do nome e da vida.
+- Cenários são CC0, com créditos em `arte_pixel/cenarios/CREDITOS.md`. A folha de cartas e os sprites da wiki não têm licença conferida.
+- Decisão do autor: **sprite parado**. Animação por poses e por movimento foi testada e descartada; basta a carta flutuar.
+- Os provisórios vêm de `arte_pixel/herois_wiki/` (tabela `WIKI`). Sem o arquivo, entra um boneco desenhado por código.
 
 ## Testar
 Nos comandos, `$G` é `/c/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_console.exe`, no Git Bash, dentro da pasta do projeto.
@@ -113,6 +137,7 @@ Nos comandos, `$G` é `/c/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_co
 - **Imagem nova ou clone novo:** rode antes `$G --headless --path . --import`.
 - **Guarde o save antes dos testes com janela** e devolva depois. Eles gravam em `%APPDATA%\Godot\app_userdata\Soulstones - Linha de Frente\jogo.cfg`, o mesmo arquivo de quem joga. O jogo se chama só "Soulstones", mas a pasta manteve o nome antigo de propósito (`custom_user_dir_name` no `project.godot`), para ninguém perder o progresso.
 - Olhe as fotos. Vários erros deste projeto só apareceram nelas.
+- Com 3 ou mais janelas de teste ao mesmo tempo, o `--menus` às vezes perde um toque e falha na Coleção. Repita sozinho antes de procurar erro.
 - `rodar.sh` apaga os `.png` da pasta indicada. Use uma pasta temporária.
 - Mudou efeito ou número? Rode a simulação e compare com a tabela da seção 13 do GDD. A margem é de uns 3 pontos, então não corrija diferença de 1 ou 2.
 - Mensagens `leaked`, `RID` e `Unreferenced static string` no fechamento do Godot são ruído conhecido.
@@ -124,8 +149,9 @@ $G --headless --path . --export-release "Web" build/web/index.html
 ```
 - Precisa de `modelo_web/web_nothreads_release.zip`, que fica fora do Git. É o arquivo de mesmo nome dentro do pacote oficial de modelos de exportação do Godot 4.8.
 - **Sem threads** de propósito: o GitHub Pages não envia os cabeçalhos que a versão com threads exige.
+- `include_filter` precisa de `assets/herois/herois.json`. Sem ele, os heróis saem vazios só na web.
 - O jogo pronto vai para o ramo `gh-pages`, que contém só os arquivos de `build/web` e um `.nojekyll`. Enviar para lá **publica na hora**.
-- Na web o desenho usa o modo Compatibility, que mistura cores de outro jeito. `post` e `hero` têm um trecho `#if CURRENT_RENDERER == RENDERER_COMPATIBILITY` que corrige isso. Confira os dois modos ao mexer em cor. Para ver o modo da web no computador: `$G --rendering-method gl_compatibility --path .`
+- Na web o desenho usa o modo Compatibility, que mistura cores de outro jeito. `post` tem um trecho `#if CURRENT_RENDERER == RENDERER_COMPATIBILITY` que corrige isso. Confira os dois modos ao mexer em cor. Para ver o modo da web no computador: `$G --rendering-method gl_compatibility --path .`
 - Não meça velocidade em um painel de navegador escondido: ele limita os quadros e o resultado engana.
 
 ## Armadilhas de GDScript já encontradas
@@ -148,14 +174,16 @@ $G --headless --path . --export-release "Web" build/web/index.html
 | Vida 16 | Com 12, as partidas acabavam cedo demais |
 | Fúria na rodada 5 (`FURIA_TURNO = 8`) | Pedido do autor: 9 era tarde demais. Na simulação, encurtou só as partidas longas. Rodada 4 também foi medida: encurta as médias também |
 | Sem tabela de cargas na janela do herói | O autor achou poluído. O valor atual da Entrada segue na faixa amarela |
-| `HeroView.so_arte()` nos menus | Fora do duelo, vida, cargas e faixas só atrapalham |
+| `HeroView.so_arte()` nos menus | Coleção e escolha mostram vida e golpe; cargas e faixas só atrapalham. O título mostra só a arte |
 | Rolagem da Coleção feita à mão | O `ScrollContainer` não rola arrastando com o mouse |
 | Trocar custa 1 gema, uma vez por turno | De graça, trocar sempre seria a melhor jogada |
+| Seleção em colunas por reino, 2 heróis cada | Pedido do autor: 12 heróis. Faltam um de Rubi, um de Diamante e um de Safira, com efeitos a decidir por ele |
+| Zoom de 75% e JSON por herói, com editor web | O 100% ficou perto demais. O autor quer ajustar cada um sozinho |
 | Raio para carga, hexágono para gema | Quando eram parecidos, confundiam |
 | Entradas quase sempre dependem da carga | Valor fixo alto tirava o sentido de esperar |
 | Veneno da Entrada de Mugen limitado a 2 | Sem limite, Mugen chegou a 62% de vitórias |
 | Golpes de Nara 3; Aiyra e Lira 2; Narakayí 2; Mugen e Estêvão 1 | Ajuste por simulação depois da votação dos efeitos |
-| Bonsilf e Lucille sem mudança | Escolha do autor na votação |
+| Lucille sem mudança; Bonsilf com nerf na Entrada (descarta 1, com 3 cargas rouba 1) | Votação do autor; nerf pedido depois por ele |
 | Sons criados por código | Não havia sons no projeto. São provisórios |
 | Tutorial em jogo, uma aula por mecânica | Texto antes do duelo era lido e esquecido. A aula chega quando a mecânica aparece, com o alvo destacado |
 
@@ -166,7 +194,7 @@ $G --headless --path . --export-release "Web" build/web/index.html
 - Commit e envio só quando o autor pedir. Confira o autor do commit: aqui se usa o e-mail anônimo do GitHub.
 - Os ícones de 24 cartas vêm de pacotes prontos, com licença a conferir. Não adicione outros sem saber a licença.
 - `tools/preparar_assets.py` só funciona no computador do autor: lê as artes originais fora deste repositório e nunca deve alterá-las.
-- `gerar_icones.py`, `gerar_sons.py` e `preparar_assets.py` **sobrescrevem** arquivos em `assets/`.
+- `gerar_icones.py`, `gerar_sons.py` e `preparar_assets.py` **sobrescrevem** arquivos em `assets/`. `gerar_icones.py` e `preparar_assets.py` são do visual antigo: não rode, trazem de volta as artes e o logo velhos.
 
 ## Dívidas conhecidas
 - O ícone `dreno` e sua linha em `SIMBOLOS` não são mais usados por nenhum efeito.

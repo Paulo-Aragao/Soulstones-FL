@@ -23,8 +23,8 @@ const LICOES := [
 		"texto": "Bandeira azul (Apoio): ajuda enquanto ele está atrás, de graça. Seta amarela (Entrada): o que ele faz ao entrar na frente. A Entrada gasta todas as cargas."},
 	{"id": "caiu", "titulo": "Um herói caiu", "icones": ["entra"], "feito": ["choose"],
 		"texto": "Escolha quem entra no lugar. Essa entrada é grátis e também dispara a Entrada de quem entra."},
-	{"id": "queda", "titulo": "Caveiras", "icones": ["perde"],
-		"texto": "Cada herói caído acende uma caveira. Quem acende as 3 perde o duelo."},
+	{"id": "queda", "titulo": "Um herói a menos", "icones": ["perde"],
+		"texto": "Herói que cai não volta. Quem perder os 3 heróis perde o duelo."},
 	{"id": "apoio", "titulo": "Apoio em ação", "icones": ["apoia"],
 		"texto": "Um herói de trás acabou de agir pelo Apoio. Ele vale enquanto está vivo e atrás, sem gastar gema nem carta."},
 	{"id": "escudo", "titulo": "Escudo", "icones": ["escudo"],
@@ -317,14 +317,14 @@ func _alvos(id: String) -> Array:
 	match id:
 		"objetivo": a = _vivos(1)
 		"frente": a = [_heroi(0, b.r_f[0])]
-		"gemas": a = [Rect2(28, 1438, 630, 80)]
+		"gemas": a = [Rect2(28, 1438, 420, 80)]
 		"carta": a = [Rect2(110, 1556, 860, 370)]
 		"ataque": a = [b.bt_fim.get_global_rect().grow(8.0), _heroi(0, b.r_f[0])]
 		"carga": a = _vivos(0, true)
 		"troca": a = _com_carga_atras() + [_heroi(0, b.r_f[0])]
 		"entrada": a = [_heroi(0, b.r_f[0])]
 		"caiu": a = _vivos(0, true)
-		"queda": a = [Rect2(426, 1436, 206, 86), Rect2(426, 78, 166, 70)]
+		"queda": a = _vivos(0) + _vivos(1)
 		"apoio": a = _da_marca("apoio")
 		"escudo": a = _da_marca("escudo")
 		"cura": a = _da_marca("cura")

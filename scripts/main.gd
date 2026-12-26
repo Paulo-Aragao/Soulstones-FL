@@ -38,6 +38,7 @@ func _ready() -> void:
 		var h := int(u.size.y * 0.93)
 		get_window().size = Vector2i(int(h * 0.5625), h)
 		get_window().position = u.position + (u.size - get_window().size) / 2
+	ArteHeroi.adianta(self)
 	var c := ConfigFile.new()
 	if c.load("user://jogo.cfg") == OK:
 		Guia.carregar(c.get_value("j", "guia", []))
@@ -76,8 +77,7 @@ func ir(nova: Node2D) -> bool:
 
 func _base(bg: String, ca: Color, cb: Color) -> Node2D:
 	var n := Node2D.new()
-	var s := Sprite2D.new()
-	s.texture = load("res://assets/bg/%s.png" % bg); s.centered = false
+	var s := UI.fundo(bg)
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/fundo.gdshader")
 	m.set_shader_parameter("cor_a", ca); m.set_shader_parameter("cor_b", cb)
 	s.material = m
@@ -93,13 +93,13 @@ func titulo() -> void:
 	for k in [0, 2, 1]:
 		var h := HeroView.new(ids[k], 0, k)
 		n.add_child(h)
-		h.set_frente(true); h.so_arte()
+		h.set_frente(true); h.so_arte(false)
 		h.position = Vector2(540, 1300); h.scale = Vector2.ONE * 0.4
 		var tw := h.create_tween().set_parallel()
-		tw.tween_property(h, "position", Vector2(540 + (k - 1) * 290, 850 + absf(k - 1) * 50), 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.2)
+		tw.tween_property(h, "position", Vector2(540 + (k - 1) * 290, 905 + absf(k - 1) * 45), 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.2)
 		tw.tween_property(h, "scale", Vector2.ONE * (1.0 if k == 1 else 0.82), 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.2)
 		tw.tween_property(h, "rotation", (k - 1) * 0.13, 0.8).set_delay(0.2)
-	n.add_child(UI.sprite(UI.tex("logo"), 800, Vector2(540, 300)))
+	n.add_child(UI.sprite(load("res://assets/ui/logo.png"), 550, Vector2(540, 300)))
 	var web := OS.has_feature("web")
 	n.add_child(UI.botao("JOGAR", Rect2(240, 1250, 600, 140), Color("ff8a3c"), func(): escolha(), 64))
 	n.add_child(UI.botao("COLEÇÃO", Rect2(240, 1412, 600, 104), Color("b46bff"), func(): colecao(), 42))

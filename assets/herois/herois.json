@@ -1,0 +1,11 @@
+{
+	"lucille": {"sprite": "lucille.png", "x": 7, "y": 0, "zoom": 75, "fundo": "lucille_fundo.png", "fundo_x": 0, "fundo_y": 0, "fundo_zoom": 100},
+	"estevao": {"sprite": "estevao.png", "x": 16, "y": 0, "zoom": 75, "fundo": "estevao_fundo.png", "fundo_x": 0, "fundo_y": 0, "fundo_zoom": 100},
+	"aiyra": {"sprite": "aiyra.png", "x": -19, "y": 0, "zoom": 75, "fundo": "aiyra_fundo.png", "fundo_x": 0, "fundo_y": 0, "fundo_zoom": 100},
+	"narakayi": {"sprite": "narakayi.png", "x": 0, "y": 0, "zoom": 75, "fundo": "narakayi_fundo.png", "fundo_x": 0, "fundo_y": 0, "fundo_zoom": 100},
+	"magnus": {"sprite": "magnus.png", "x": -10, "y": 0, "zoom": 75, "fundo": "magnus_fundo.png", "fundo_x": 0, "fundo_y": 0, "fundo_zoom": 100},
+	"bonsilf": {"sprite": "bonsilf.png", "x": -9, "y": 0, "zoom": 75, "fundo": "bonsilf_fundo.png", "fundo_x": 0, "fundo_y": 0, "fundo_zoom": 100},
+	"nara": {"sprite": "nara_provisorio.png", "x": 33, "y": 6, "zoom": 100, "fundo": "nara_fundo.png", "fundo_x": 0, "fundo_y": 0, "fundo_zoom": 100},
+	"lira": {"sprite": "lira_provisorio.png", "x": -69, "y": 6, "zoom": 100, "fundo": "lira_fundo.png", "fundo_x": 0, "fundo_y": 0, "fundo_zoom": 100},
+	"mugen": {"sprite": "mugen_provisorio.png", "x": -54, "y": 6, "zoom": 100, "fundo": "mugen_fundo.png", "fundo_x": 0, "fundo_y": 0, "fundo_zoom": 100}
+}

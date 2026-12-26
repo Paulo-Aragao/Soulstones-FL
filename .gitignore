@@ -3,3 +3,7 @@ build/
 modelo_web/
 __pycache__/
 icones_previa.png
+# visual pixel art: artes de terceiros, sem licenca conferida
+arte_pixel/
+assets/pixel/
+assets/herois/*_provisorio.png*

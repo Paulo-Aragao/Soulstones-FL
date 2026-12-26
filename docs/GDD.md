@@ -1,7 +1,7 @@
 # Soulstones
 ## Game Design Document
 
-**Situação:** protótipo jogável, em Godot 4.8. **Documento de:** 25/12/2026.
+**Situação:** protótipo jogável, em Godot 4.8. **Documento de:** 26/12/2026.
 **Jogar:** https://paulo-aragao.github.io/Soulstones-FL/
 
 Este documento descreve o jogo **como ele está hoje**. Ideias ainda não feitas ficam só na seção 14.
@@ -146,7 +146,7 @@ A partir da **rodada 5**, o golpe da frente cresce 1 por rodada, para os dois la
 | **Lira** | Topázio | 2 | No fim do turno, cura 1 do mais ferido | Cura `n` nela e em quem saiu | Sustentação |
 | **Narakayí** | Ametista | 2 | Quando um inimigo cai, ganha 1 gema e compra 1 | 1 + `n` de dano; se derrubar, compra 2 | Finalizar |
 | **Mugen** | Ametista | 1 | O golpe da frente põe 1 de veneno | `n` de veneno, até 2 | Dano que ignora escudo |
-| **Bonsilf** | Safira | 3 | Se sobrar gema, guarda 1 | Rouba 1 carta; com 3 cargas, rouba 2 | Recursos |
+| **Bonsilf** | Safira | 3 | Se sobrar gema, guarda 1 | Descarta 1 carta do inimigo; com 3 cargas, rouba 1 em vez disso | Recursos |
 
 **Detalhes**
 - Nara: o Apoio só vale na troca paga, não quando um herói cai. Ele também vale quando é ela que sai da frente. Sem ninguém no banco inimigo, a Entrada acerta a frente.
@@ -222,7 +222,7 @@ São três duelos em sequência. Vencer os três dá o título de campeão.
 ## 9. Telas
 
 1. **Título:** Jogar, Coleção, Como jogar, Opções, Sair (Sair não aparece no navegador).
-2. **Monte seu time:** 3 vagas grandes em cima (frente no centro), os 9 heróis no meio e os detalhes embaixo, com as 3 cartas do herói.
+2. **Monte seu time:** 3 vagas grandes em cima (frente no centro), os heróis no meio, em 6 colunas (uma por reino, 2 heróis cada), e os detalhes embaixo, com as 3 cartas do herói.
    - Tocar em um herói põe na primeira vaga livre, começando pela frente. Tocar de novo tira.
    - O botão Aleatório sorteia os 3. O último time usado já vem montado.
 3. **Tutorial:** não tem tela própria. As aulas acontecem dentro do duelo (ver "Tutorial em jogo", abaixo).
@@ -237,17 +237,17 @@ Durante o duelo, a pausa tem opções, lista de símbolos e desistir.
 Não há mais texto antes da primeira partida. Cada mecânica ganha uma **aula** no momento em que aparece pela primeira vez, dentro do duelo.
 - Uma aula por vez, em um cartão com título, texto que aparece letra por letra e os ícones do assunto. A tela escurece e deixa claro só o que a aula fala (o herói, as gemas, a mão, o botão ATACAR).
 - Aulas de ação (jogar carta, trocar, escolher quem entra) esperam você fazer. As outras têm o botão ENTENDI.
-- A primeira partida segue a ordem do jogo: objetivo, herói da frente, gemas, cartas, o golpe, cargas, a troca, Apoio e Entrada. Depois, cada mecânica (um herói caiu, caveiras, escudo, cura, veneno, roubar e descartar, fúria) aparece na primeira vez que acontece, em qualquer duelo.
+- A primeira partida segue a ordem do jogo: objetivo, herói da frente, gemas, cartas, o golpe, cargas, a troca, Apoio e Entrada. Depois, cada mecânica (um herói caiu, um herói a menos, escudo, cura, veneno, roubar e descartar, fúria) aparece na primeira vez que acontece, em qualquer duelo.
 - PULAR TUTORIAL, no cartão, desliga todas as aulas.
 - COMO JOGAR, no menu, reúne os 16 assuntos com VISTO ou NOVO, para reler quando quiser. REFAZER O TUTORIAL devolve todas as aulas para a próxima partida.
 
 ### Organização do duelo
 | Área | O que tem |
 |---|---|
-| Topo | Pausa, nome do rival, gemas, quedas e mão do inimigo |
+| Topo | Pausa, nome do rival, gemas e mão do inimigo |
 | Metade de cima | Time inimigo: frente no centro, banco dos lados |
 | Metade de baixo | Seu time, espelhado |
-| Abaixo do time | Suas gemas, suas quedas e o botão ATACAR |
+| Abaixo do time | Suas gemas e o botão ATACAR |
 | Base | Sua mão em leque |
 
 ### Controles
@@ -288,7 +288,8 @@ Não há mais texto antes da primeira partida. Cada mecânica ganha uma **aula**
 | Golpe | Recuo, avanço, batida, corte de luz, tremor e uma pausa curta no tempo |
 | Dano | Número, tremor e partículas crescem com o valor |
 | Entrada | Salto à frente, uma nota por carga, onda na tela |
-| Queda | Câmera lenta, a carta queima e some |
+| Queda | Câmera lenta, a carta se desfaz em pixels e some |
+| Escudo | Um escudo grande surge no meio da carta e vai para cima da vida; o contorno azul sobe em volta |
 | Vitória | Confete e faixa |
 
 Tremor pode ser desligado, e há um modo de animações rápidas. Som e música têm volumes separados.
@@ -319,7 +320,15 @@ O fio que liga as histórias é o roubo da **Joia da Alma**, que empurra os rein
 - **Nara, Lira e Mugen:** não aparecem no arquivo de história do projeto. **A escrever.**
 
 ### Arte
-Ilustrações do projeto Soulstones, fundos escuros e desfocados, e molduras na cor do reino. O destaque é sempre do herói da frente. Títulos na fonte Cinzel.
+**Pixel art** em tudo: heróis, cartas, cenários, botões, ícones e efeitos. Molduras douradas com a pedra e a cor do reino. Títulos na fonte Jersey 15.
+- **Heróis:** pose parada, mostrando rosto e tronco. Só a carta flutua. As pernas ficam atrás do nome, da vida e do golpe.
+- **Cartas de uso:** a arte vai até a borda dourada, sem moldura interna.
+- **Vida e golpe** aparecem na carta do herói no duelo, na Coleção e na escolha do time.
+- **Escudo:** ícone com o número acima da vida e contorno azul em volta da carta.
+- **Personagens autorais já no jogo:** Lucille, Aiyra, Magnus, Estêvão, Bonsilf e Narakayí. **Ainda provisórios:** Nara, Lira e Mugen, e todos os cenários dos heróis.
+- **Enquadramento:** zoom padrão de 75%, do topo até o quadril, para as armas aparecerem. Cada herói tem posição e zoom próprios, no personagem e no cenário, ajustados em um editor que mostra a carta na hora. Passo a passo no [guia das artes](ARTES.md).
+
+**A criar:** 3 heróis, para cada reino ter 2: um de Rubi, um de Diamante e um de Safira.
 
 ### Som
 23 arquivos criados por código: 21 efeitos e 2 músicas. São **provisórios**.
@@ -371,12 +380,13 @@ O computador não é uma pessoa. Antes da mudança de efeitos, Nara vencia 52% n
 ### Pendências conhecidas
 - Jogar em celular de verdade: toque, tamanho do texto e fluidez.
 - Ouvir e refazer os sons.
-- Conferir a licença dos 24 ícones de cartas que vieram de pacotes prontos.
+- Trocar as artes provisórias por autorais: Nara, Lira, Mugen, os cenários dos heróis e os ícones das cartas. As de terceiros não têm licença conferida e estão na versão web.
+- Ajustar posição e zoom de cada herói no editor.
+- Criar os 3 heróis novos: nome, golpe, Apoio, Entrada e 3 cartas de cada. Um de Rubi, um de Diamante e um de Safira.
 - A lista de símbolos ainda mostra "Causa dano e cura", que nenhum efeito usa mais.
 - Guardar em qual rival o jogador parou.
 
 ### Ideias para depois (nada disto está decidido)
-- Mais heróis: Rubi, Diamante e Safira só têm um cada.
 - Bônus por juntar heróis do mesmo reino.
 - Caminho com recompensas entre os duelos.
 - Duelo contra outra pessoa.
@@ -397,10 +407,18 @@ O computador não é uma pessoa. Antes da mudança de efeitos, Nara vencia 52% n
 | Menus e ritmo | Fúria da rodada 9 para a 5. Nova tela de montar o time, com sorteio. Coleção de cartas. Saíram o nome "Linha de Frente" e a tabela de cargas. |
 | Tutorial em jogo | As 5 páginas de texto viraram aulas dentro do duelo, uma por mecânica, com destaque na tela. A consulta ficou em Como jogar. |
 | Vitória | Para vencer é preciso derrubar os 3 heróis do rival, não só 2. As caveiras passaram de 2 para 3. |
+| Nerf da Bonsilf | A Entrada deixou de roubar. Agora descarta 1 carta do inimigo; com 3 cargas, rouba 1 em vez disso. |
+| Pixel art | O visual inteiro virou pixel art, com logo novo. As ilustrações antigas saíram. |
+| Cartas mais limpas | Saiu a moldura interna das cartas e a contagem de caveiras: a carta destruída já mostra a queda. O escudo ganhou ícone próprio. |
+| 12 heróis | A escolha do time passou a ter 2 posições por reino, com 3 marcadas "EM BREVE". |
+| Primeiros personagens autorais | Entraram 6 dos 9. O zoom baixou de 100% para 75%, porque os heróis estavam perto demais, e cada um passou a ter ajuste próprio em um editor. |
+| Versão web em pixel art | Publicada com os 6 autorais e o resto provisório. |
 
 ### Ideias recusadas
 | Ideia | Por que não |
 |---|---|
+| Heróis animados por poses | O movimento da carta já basta |
+| Caveiras contando as quedas | Informação repetida |
 | Troca grátis | Trocar todo turno seria sempre o melhor, sem pensar |
 | Banco escondido | Viraria sorte em vez de estratégia |
 | Carta que ataca e também defende | Quem protege agora são os heróis |

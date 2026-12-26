@@ -1,11 +1,14 @@
 class_name Escolha
 extends Node2D
-## Tela de montar o time: 3 vagas em cima, 9 herois no meio, detalhes embaixo.
+## Tela de montar o time: 3 vagas em cima, 12 herois no meio (uma coluna por reino), detalhes embaixo.
 signal pronto(time: Array)
 signal voltar
 const VAGA := [Vector2(540, 412), Vector2(198, 448), Vector2(882, 448)]   # 0 = frente
 const VAGA_E := [0.80, 0.60, 0.60]
-const GRADE_E := 0.44
+const GRADE_E := 0.385
+const GRADE := Vector2(115, 908)       # primeiro heroi da grade
+const PASSO := Vector2(170, 240)
+const POR_REINO := 2
 var sel := ["", "", ""]          # heroi de cada vaga; "" = livre
 var vagas: Array = [null, null, null]   # HeroView em cada vaga
 var molduras: Array[Control] = []
@@ -39,11 +42,12 @@ func _ready() -> void:
 		palco.add_child(UI.caixa(l, Rect2(VAGA[k].x - 150, VAGA[k].y + t.y / 2 + 10, 300, 44)))
 	l_dica = UI.label("", 28, Color("c9cede"))
 	palco.add_child(UI.caixa(l_dica, Rect2(0, 700, 1080, 40)))
+	_reinos()
 	for k in Data.ORDEM.size():
 		var id: String = Data.ORDEM[k]
 		var h := HeroView.new(id, 0, k)
 		h.so_arte()
-		h.position = Vector2(140 + k * 200, 876) if k < 5 else Vector2(240 + (k - 5) * 200, 1138)
+		h.position = _lugar(id)
 		palco.add_child(h)
 		h.scale = Vector2.ZERO
 		h.create_tween().tween_property(h, "scale", Vector2.ONE * GRADE_E, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.1 + k * 0.04)
@@ -70,6 +74,34 @@ func _ready() -> void:
 	palco.add_child(bt_lutar)
 	add_child(fx)
 
+func _do_reino(re: String) -> Array: return Data.ORDEM.filter(func(x): return Data.HEROIS[x].reino == re)
+
+func _lugar(id: String) -> Vector2:
+	var re: String = Data.HEROIS[id].reino
+	return GRADE + PASSO * Vector2(Data.REINOS.keys().find(re), _do_reino(re).find(id))
+
+## Bandeira no alto de cada coluna e, onde falta heroi, uma carta "em breve" que nao pode ser escolhida.
+func _reinos() -> void:
+	var c := 0
+	for re in Data.REINOS:
+		if re == "neutro": continue
+		palco.add_child(UI.sprite(UI.tex("r_" + re), 52, Vector2(GRADE.x + c * PASSO.x, 764)))
+		for l in range(_do_reino(re).size(), POR_REINO):
+			var n := Node2D.new()
+			n.position = GRADE + PASSO * Vector2(c, l); n.scale = Vector2.ONE * GRADE_E
+			var s := UI.sprite(UI.arte("heroes/vaga_" + re), 468)
+			UI.nitido(s); n.add_child(s)
+			n.add_child(UI.caixa(UI.label("?", 170, Color(1, 1, 1, 0.75), UI.titulo(), 24), Rect2(-200, -170, 400, 240)))
+			n.add_child(UI.caixa(UI.label("EM BREVE", 40, Color("fff3d6"), UI.titulo(), 12), Rect2(-190, 132, 380, 52)))
+			var area := Control.new()
+			n.add_child(UI.caixa(area, Rect2(-HeroView.TAM / 2, HeroView.TAM)))
+			area.gui_input.connect(func(e: InputEvent):
+				if _clique(e) and not ocupado:
+					Sfx.play("error")
+					dica("Este herói de %s ainda vai chegar" % Data.REINOS[re].nome, Color("ffe2b0")))
+			palco.add_child(n)
+		c += 1
+
 func _clique(e: InputEvent) -> bool:
 	return e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT
 
@@ -92,7 +124,10 @@ func _toca_grade(id: String) -> void:
 
 func _toca_vaga(k: int) -> void:
 	if ocupado or sel[k] == "": return
+	var id: String = sel[k]
 	_tira(k)
+	ver(id)
+	pinta()
 
 ## O heroi voa da grade ate a vaga e chega com impacto.
 func _poe(k: int, id: String, atraso := 0.0, som := true) -> void:
@@ -186,9 +221,12 @@ func pinta() -> void:
 		var on: bool = sel.has(id)
 		marcas[id].visible = on
 		grade[id].mat.set_shader_parameter("cinza", 0.75 if on else 0.0)
+		for x in grade[id].numeros: x.modulate = Color(0.45, 0.45, 0.5) if on else Color.WHITE
 	for k in 3:
 		var cor: Color = Data.cor(sel[k]) if sel[k] != "" else Color(0.5, 0.52, 0.65)
 		molduras[k].get_child(1).modulate = cor
+		for q in 3:      # com heroi na vaga, basta a moldura da propria carta
+			molduras[k].get_child(q).visible = sel[k] == ""
 		if vagas[k]: vagas[k].realce(true); vagas[k].aura.modulate.a = 0.22
 	bt_lutar.modulate = Color.WHITE if falta == 0 else Color(0.5, 0.5, 0.56)
 	bt_lutar.get_node("txt").text = "LUTAR!" if falta == 0 else ("FALTA 1" if falta == 1 else "FALTAM %d" % falta)

@@ -52,9 +52,9 @@ const HEROIS := {
 		"apoio": "O golpe da sua frente põe 1 de veneno em quem apanha.",
 		"entrada": "Põe 1 de veneno por carga, até 2, na frente inimiga.", "cartas": ["golpe_sombrio", "corvo", "sacrificio"]},
 	"bonsilf": {"nome": "Bonsilf", "reino": "safira", "golpe": 3,
-		"ap": [["gema", "guarda 1"]], "en": ["rouba", [1, 1, 1, 2, 2]],
+		"ap": [["gema", "guarda 1"]], "en": ["descarta", [1, 1, 1, 1, 1], "", [["rouba", "com 3 cargas"]]],
 		"apoio": "Se sobrar gema no fim do turno, guarda 1 para o próximo.",
-		"entrada": "Rouba 1 carta do inimigo. Com 3 cargas, rouba 2.", "cartas": ["golpe_traicoeiro", "tesouro", "revolver"]},
+		"entrada": "Descarta 1 carta do inimigo. Com 3 cargas, rouba 1 em vez disso.", "cartas": ["golpe_traicoeiro", "tesouro", "revolver"]},
 }
 const ORDEM := ["lucille", "aiyra", "magnus", "estevao", "narakayi", "bonsilf", "nara", "mugen", "lira"]
 

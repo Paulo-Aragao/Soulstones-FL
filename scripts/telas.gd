@@ -26,7 +26,7 @@ static func simbolos(pai: Control, pos: Vector2, larg: float) -> void:
 		var y := pos.y + int(k / 2.0) * 113
 		var x := pos.x + (k % 2) * larg / 2
 		pai.add_child(UI.linha([[s[0], ""]], Rect2(x, y, 90, 110), 56))
-		var l := UI.label(s[1], 31)
+		var l := UI.label(s[1], 31 if s[1].length() < 45 else 23)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		pai.add_child(UI.caixa(l, Rect2(x + 96, y, larg / 2 - 104, 110)))

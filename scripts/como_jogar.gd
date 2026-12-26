@@ -55,11 +55,11 @@ func _monta_lista() -> void:
 		var cor := Color("3fe08a") if visto else Color("6fc8ff")
 		var x := 40 + (k % 2) * 470
 		var y := 200 + (k / 2) * 118
-		lista_v.add_child(UI.botao(l.titulo, Rect2(x, y, 440, 102), cor, func(): _abre(k), 32))
+		lista_v.add_child(UI.botao(l.titulo, Rect2(x, y, 440, 102), cor, func(): _abre(k), 30))
 		var etiqueta := UI.label("VISTO" if visto else "NOVO", 20, cor)
 		etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		etiqueta.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		lista_v.add_child(UI.caixa(etiqueta, Rect2(x + 250, y + 8, 180, 30)))
+		lista_v.add_child(UI.caixa(etiqueta, Rect2(x + 236, y + 20, 180, 30)))
 	lista_v.add_child(UI.botao("REFAZER O TUTORIAL", Rect2(40, 1160, 880, 84), Color("ff8a3c"), _refazer, 34))
 	lista_v.add_child(UI.botao("FECHAR", Rect2(230, 1266, 500, 84), Color("b9a06a"), queue_free, 36))
 	l_aviso = UI.label("", 26, Color("fff0c0"))

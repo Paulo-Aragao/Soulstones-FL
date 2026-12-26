@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Editor de heróis</title>
+<style>
+@font-face{font-family:Jersey;src:url(/fonte)}
+:root{--fundo:#15121d;--mesa:#1e1a29;--linha:#3a3249;--texto:#efe8dc;--fraco:#a89fb5;--ouro:#e2aa2c;--cor:#e2aa2c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--texto);font:15px/1.45 "Segoe UI",system-ui,sans-serif;height:100vh;display:grid;grid-template:56px minmax(0,1fr)/232px minmax(0,1fr) 350px;overflow:hidden}
+h1,h2,.j{font-family:Jersey,sans-serif;font-weight:400;margin:0}
+header{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:0 18px;border-bottom:2px solid var(--linha)}
+header h1{font-size:27px;color:#ffe2b0}
+#estado{margin-left:auto;color:var(--fraco)}#estado.sujo{color:#ffcf66}#estado.erro{color:#ff9a8c}
+button,.bt{font:inherit;color:var(--texto);background:#2c263b;border:1px solid #51466a;border-radius:4px;padding:7px 13px;cursor:pointer;display:inline-block;text-align:center}
+button:hover:not(:disabled),.bt:hover{background:#3a3250}button:disabled{opacity:.42;cursor:default}
+button.forte{background:var(--ouro);border-color:var(--ouro);color:#221704;font-weight:650}button.forte:hover:not(:disabled){background:#f3c04c}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+nav{overflow:auto;padding:12px;border-right:2px solid var(--linha);display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
+nav button{padding:6px 4px 4px;background:none;border-color:transparent;position:relative}
+nav button[aria-current=true]{background:var(--mesa);border-color:var(--c)}
+nav canvas{width:84px;height:auto;display:block;margin:auto}nav span{font-size:13px}
+nav button.sujo::after{content:"";position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;background:#ffcf66}
+main{display:flex;flex-direction:column;min-height:0;background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--cor) 20%,var(--fundo)),var(--fundo) 68%)}
+#palco{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px}
+#carta{height:100%;max-width:100%;object-fit:contain;cursor:grab;touch-action:none}#carta:active{cursor:grabbing}#palco.solta{box-shadow:inset 0 0 0 3px var(--ouro)}
+#previas{display:flex;justify-content:center;align-items:flex-end;gap:26px;padding:8px 12px 12px;border-top:2px solid var(--linha);background:var(--fundo)}
+figure{margin:0;text-align:center;color:var(--fraco);font-size:13px}figure canvas{display:block;margin:0 auto 3px}
+aside{overflow:auto;padding:16px 18px;border-left:2px solid var(--linha)}
+aside h2{font-size:32px;line-height:1.1;color:color-mix(in srgb,var(--cor) 55%,#fff)}.sub{color:var(--fraco);margin:0 0 14px}
+.abas{display:grid;grid-template-columns:1fr 1fr;margin-bottom:14px}.abas button{border-radius:0;border-color:var(--linha);background:none;color:var(--fraco)}
+.abas button[aria-selected=true]{background:var(--mesa);color:var(--texto);box-shadow:inset 0 -3px var(--cor)}
+.arq{background:var(--mesa);border:1px solid var(--linha);padding:10px 12px;margin-bottom:14px}.arq p{margin:0 0 8px;overflow-wrap:anywhere}.arq small{color:var(--fraco);display:block}
+.arq input{position:absolute;opacity:0;width:1px;height:1px}.arq input:focus-visible+.bt{outline:2px solid #fff}
+.campo{display:grid;grid-template-columns:82px 1fr 74px;gap:9px;align-items:center;margin-bottom:9px}
+.campo input[type=number]{width:100%;font:inherit;background:#0f0d16;color:inherit;border:1px solid #51466a;border-radius:4px;padding:5px 6px}
+input[type=range]{width:100%;accent-color:var(--ouro)}
+.linha{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.op{display:block;margin:7px 0;cursor:pointer}.op input{accent-color:var(--ouro);margin-right:7px}
+#aviso{color:#ffcf66;margin:10px 0}.dica{color:var(--fraco);font-size:13px;border-top:1px solid var(--linha);padding-top:12px;margin-top:16px}
+@media(max-width:1020px){body{height:auto;overflow:auto;grid-template:auto auto auto auto/1fr}header{flex-wrap:wrap;padding:10px}nav{grid-template-columns:repeat(auto-fill,96px);border:0}#palco{height:70vh;flex:none}#previas{flex-wrap:wrap}aside{border:0}}
+</style></head><body>
+<header><h1>Editor de heróis</h1><span id="estado" role="status">Carregando...</span>
+<button id="desfaz" title="Ctrl+Z" disabled>Desfazer</button><button id="jogar">Abrir o jogo</button><button id="salvar" class="forte" title="Ctrl+S" disabled>Salvar</button></header>
+<nav id="lista" aria-label="Heróis"></nav>
+<main><div id="palco"><canvas id="carta" width="540" height="760" tabindex="0" aria-label="Carta do herói. Arraste para mover, use a roda do mouse para o zoom ou as setas para ajustar."></canvas></div>
+<div id="previas"><figure><canvas data-e=".95" data-l="0"></canvas>Na frente</figure><figure><canvas data-e=".70" data-l="0" data-atras="1"></canvas>Atrás</figure><figure><canvas data-e=".95" data-l="1"></canvas>Rival</figure><figure><canvas data-e=".385" data-l="0"></canvas>Na seleção</figure></div></main>
+<aside><h2 id="nome"></h2><p class="sub" id="reino"></p>
+<div class="abas" role="tablist"><button role="tab" data-camada="sprite">Personagem</button><button role="tab" data-camada="fundo">Cenário</button></div>
+<div class="arq"><p><b id="arq"></b><small id="medida"></small></p><label><input type="file" id="troca" accept="image/png"><span class="bt">Trocar imagem</span></label></div>
+<div class="campo"><label for="zoom">Zoom %</label><input type="range" id="zoomr" min="20" max="200" aria-label="Zoom"><input type="number" id="zoom" min="1" max="800"></div>
+<div class="campo"><label for="x">Horizontal</label><input type="range" id="xr" min="-300" max="300" aria-label="Posição horizontal"><input type="number" id="x"></div>
+<div class="campo"><label for="y">Vertical</label><input type="range" id="yr" min="-300" max="300" aria-label="Posição vertical"><input type="number" id="y"></div>
+<div class="linha"><button id="centra"></button><button id="todos">Usar este zoom em todos</button><button id="volta">Voltar ao salvo</button></div>
+<p id="aviso" role="alert"></p>
+<label class="op"><input type="checkbox" id="hud" checked>Mostrar nome, vida e golpe</label>
+<label class="op"><input type="checkbox" id="raios">Mostrar raios de carga (herói atrás)</label>
+<label class="op"><input type="checkbox" id="fora">Ver o que ficou fora da janela</label>
+<label class="op"><input type="checkbox" id="guias">Linhas de guia</label>
+<p class="dica">Arraste a carta para mover e use a roda do mouse para o zoom. As setas movem 1 ponto; com Shift, 10. Você também pode soltar um PNG em cima da carta. Se salvar o desenho por cima no Aseprite, ele se atualiza aqui sozinho.</p></aside>
+<script>
+'use strict';
+const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
+const W=468,H=642,PASSO=6,MEIO=[234,321],TOPO=90,PAD={sprite:'',x:0,y:0,zoom:75,fundo:'',fundo_x:0,fundo_y:0,fundo_zoom:100};
+let herois=[],conf={},salvo={},marcas={},atual='',camada='sprite',imgs={},pecas={},novos={},hist=[],ocupado=false;
+const tela=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const copia=o=>JSON.parse(JSON.stringify(o)), H0=()=>herois.find(h=>h.id===atual), K=k=>camada==='sprite'?k:'fundo_'+k;
+function abre(url){return new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=()=>no(Error('Não consegui abrir a imagem '+url));i.src=url})}
+function prepara(i){          // guarda a imagem, a versao com contorno escuro e a area desenhada
+  const w=i.naturalWidth,h=i.naturalHeight,c=tela(w,h),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);
+  const d=x.getImageData(0,0,w,h).data;let a=w,b=h,e=-1,f=-1,cheio=0;
+  for(let q=0;q<w*h;q++)if(d[q*4+3]){cheio++;const X=q%w,Y=q/w|0;a=Math.min(a,X);e=Math.max(e,X);b=Math.min(b,Y);f=Math.max(f,Y)}
+  const t=tela(w,h),y=t.getContext('2d');y.drawImage(i,0,0);y.globalCompositeOperation='source-in';y.fillStyle='#100a18';y.fillRect(0,0,w,h);
+  const g=tela(w+2,h+2),z=g.getContext('2d');for(let q=0;q<9;q++)z.drawImage(t,q%3,q/3|0);z.drawImage(c,1,1);
+  return {w,h,c,g,caixa:e<0?[0,0,w,h]:[a,b,e+1,f+1],opaca:cheio===w*h}}
+function espelha(c){const o=tela(c.width,c.height),x=o.getContext('2d');x.translate(c.width,0);x.scale(-1,1);x.drawImage(c,0,0);return o}
+/* Mesma conta de scripts/arte_heroi.gd. Mudou aqui, mude la. */
+function poe(x,c,esc,cx,cy){
+  const a=[Math.max(0,Math.floor(-cx/esc)),Math.max(0,Math.floor(-cy/esc))],b=[Math.min(c.width,Math.ceil((W-cx)/esc)),Math.min(c.height,Math.ceil((H-cy)/esc))];
+  if(b[0]<=a[0]||b[1]<=a[1])return;
+  const p=[Math.round(cx+a[0]*esc),Math.round(cy+a[1]*esc)],q=[Math.round(cx+b[0]*esc),Math.round(cy+b[1]*esc)];
+  if(q[0]>p[0]&&q[1]>p[1])x.drawImage(c,a[0],a[1],b[0]-a[0],b[1]-a[1],p[0],p[1],q[0]-p[0],q[1]-p[1])}
+function mistura(hex,k){const n=[1,3,5].map(i=>parseInt(hex.substr(i,2),16)),m=[20,14,30];return`rgb(${n.map((v,i)=>Math.round(v+(m[i]-v)*k))})`}
+const lugar=(c,s,vira)=>{const e=PASSO*Math.max(c.zoom,1)/100;return[e,MEIO[0]+(vira?-c.x:c.x)-s.w*e/2-e,TOPO+c.y-e]};
+function compor(h,vira){
+  const c=conf[h.id],o=tela(W,H),x=o.getContext('2d');x.imageSmoothingEnabled=false;x.fillStyle=mistura(h.cor,.6);x.fillRect(0,0,W,H);
+  const f=imgs[c.fundo],s=imgs[c.sprite];
+  if(f){const e=PASSO*Math.max(c.fundo_zoom,1)/100;poe(x,f.c,e,MEIO[0]+c.fundo_x-f.w*e/2,MEIO[1]+c.fundo_y-f.h*e/2)}
+  if(s){const[e,a,b]=lugar(c,s,vira);poe(x,vira?(s.v??=espelha(s.g)):s.g,e,a,b)}
+  x.globalCompositeOperation='destination-in';x.drawImage(pecas.janela,0,0,W,H);x.globalCompositeOperation='source-over';x.drawImage(pecas[h.reino],0,0,W,H);return o}
+function texto(x,t,px,py,tam,fonte,cor,borda){x.font=`${fonte==='Jersey'?'':'600 '}${tam}px ${fonte}`;x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=borda;x.strokeStyle='#000';x.strokeText(t,px,py);x.fillStyle=cor;x.fillText(t,px,py)}
+function hud(x,h,raios){       // origem no centro da carta, como em hero_view.gd
+  x.imageSmoothingEnabled=false;x.fillStyle='#000c';x.fillRect(-108,200,216,24);x.fillStyle='#e8364a';x.fillRect(-104,204,208,16);
+  x.drawImage(pecas.vida,-215,149,130,130);x.drawImage(pecas.golpe,93,155,126,126);texto(x,'16',-150,214,52,'"Segoe UI"','#fff',12);texto(x,h.golpe,156,220,52,'"Segoe UI"','#fff',12);
+  texto(x,h.nome,0,158,52,'Jersey','#fff3d6',11);
+  if(raios){x.fillStyle='#0a0d1aeb';x.fillRect(-104,-290,208,74);x.strokeStyle='#e2aa2c';x.lineWidth=6;x.strokeRect(-101,-287,202,68);for(let k=0;k<3;k++)x.drawImage(pecas.carga,-90+k*60,-283,60,60)}}
+function pinta(){
+  const h=H0(),c=conf[atual],k=$('#carta'),x=k.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,540,760);x.imageSmoothingEnabled=false;x.translate(270,374);
+  const s=imgs[c.sprite];
+  if($('#fora').checked&&s){const[e,a,b]=lugar(c,s,false);x.globalAlpha=.3;x.drawImage(s.g,a-W/2,b-H/2,s.g.width*e,s.g.height*e);x.globalAlpha=1}
+  x.drawImage(compor(h,false),-W/2,-H/2);if($('#hud').checked||$('#raios').checked)hud(x,h,$('#raios').checked);
+  if($('#guias').checked){x.strokeStyle='#fff9';x.lineWidth=1.5;x.setLineDash([8,6]);x.beginPath();for(const l of[[0,-321,0,321],[-234,TOPO-321,234,TOPO-321],[-234,-120,234,-120]]){x.moveTo(l[0],l[1]);x.lineTo(l[2],l[3])}x.stroke();x.setLineDash([])}
+  for(const q of $$('#previas canvas')){const e=+q.dataset.e/3.1,r=devicePixelRatio||1;q.width=Math.round(480*e*r);q.height=Math.round(690*e*r);q.style.width=480*e+'px';const y=q.getContext('2d');y.scale(e*r,e*r);y.translate(240,342);y.drawImage(compor(h,q.dataset.l==='1'),-W/2,-H/2);hud(y,h,!!q.dataset.atras)}
+  miniatura(atual);painel()}
+function miniatura(id){const c=$(`nav [data-id=${id}] canvas`),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.drawImage(compor(herois.find(h=>h.id===id),false),0,0,c.width,c.height)}
+const mudou=id=>JSON.stringify(conf[id])!==JSON.stringify(salvo[id])||novos[conf[id].sprite]!==undefined||novos[conf[id].fundo]!==undefined;
+function painel(){
+  const h=H0(),c=conf[atual],i=imgs[c[camada]];document.documentElement.style.setProperty('--cor',h.cor);
+  $('#nome').textContent=h.nome;$('#reino').textContent=h.reino_nome;$$('.abas button').forEach(b=>b.setAttribute('aria-selected',b.dataset.camada===camada));
+  $('#arq').textContent=c[camada]||'Sem imagem';$('#medida').textContent=i?`${i.w} x ${i.h} pixels${c[camada].includes('_provisorio')?' (provisória)':''}`:'';
+  for(const k of['zoom','x','y']){for(const e of[$('#'+k),$('#'+k+'r')])if(document.activeElement!==e||e.type==='range')e.value=c[K(k)]}
+  $('#centra').textContent=camada==='sprite'?'Centralizar':'Preencher a janela';$('#todos').hidden=camada!=='sprite';
+  let a='';if(i&&camada==='sprite'){if(i.opaca)a='Este PNG não tem fundo transparente. O cenário vai ficar escondido.';else if(Math.max(i.w,i.h)>200)a='Este arquivo parece ampliado. Prefira o 1x.'}
+  $('#aviso').textContent=a;
+  const n=herois.filter(q=>mudou(q.id));$$('nav button').forEach(b=>{b.classList.toggle('sujo',mudou(b.dataset.id));b.setAttribute('aria-current',b.dataset.id===atual)});
+  $('#salvar').disabled=ocupado||!n.length;$('#volta').disabled=!mudou(atual);$('#desfaz').disabled=!hist.length;
+  if(!ocupado)diz(n.length?`${n.length} ${n.length>1?'heróis mudaram':'herói mudou'}. Falta salvar.`:'Tudo salvo',n.length?'sujo':'')}
+function diz(t,c=''){$('#estado').textContent=t;$('#estado').className=c}
+let grupo='',quando=0;
+function marca(g){const t=Date.now();if(g!==grupo||t-quando>900){hist.push({conf:copia(conf),imgs:{...imgs},novos:{...novos},atual});if(hist.length>80)hist.shift()}grupo=g;quando=t}
+const LIM={zoom:[1,800],x:[-2000,2000],y:[-2000,2000]};
+function poeValor(k,v,g){if(!Number.isFinite(v))return;const[a,b]=LIM[k];v=Math.min(b,Math.max(a,Math.round(v)));if(conf[atual][K(k)]===v)return;marca(g||k+camada+atual);conf[atual][K(k)]=v;pinta()}
+function centraliza(){const c=conf[atual],i=imgs[c[camada]];if(!i)return;
+  if(camada==='sprite'){const e=PASSO*c.zoom/100,[a,b,d]=i.caixa;c.x=Math.round((i.w-a-d)/2*e);c.y=Math.round(-b*e)}
+  else{c.fundo_x=c.fundo_y=0;c.fundo_zoom=Math.min(800,Math.max(1,Math.ceil(Math.max(396/i.w,558/i.h)/PASSO*100)))}}
+async function troca(f){
+  if(!f)return;if(!f.name.toLowerCase().endsWith('.png'))return diz('Use um arquivo PNG.','erro');
+  const id=atual,q=camada,b=new Uint8Array(await f.arrayBuffer()),u=URL.createObjectURL(new Blob([b],{type:'image/png'}));let i;
+  try{i=prepara(await abre(u))}catch{return diz('Não consegui abrir esse PNG.','erro')}finally{URL.revokeObjectURL(u)}
+  if(i.w>4096||i.h>4096)return diz('A imagem passa de 4096 pixels.','erro');
+  marca('troca'+Date.now());atual=id;camada=q;const c=conf[id],velho=imgs[c[q]],prov=c[q].includes('_provisorio'),n=id+(q==='sprite'?'.png':'_fundo.png');
+  imgs[n]=i;novos[n]=b;c[q]=n;if(q==='sprite'&&prov)c.zoom=75;if(!velho||prov||velho.w!==i.w||velho.h!==i.h)centraliza();pinta()}
+const b64=b=>new Promise(ok=>{const r=new FileReader;r.onload=()=>ok(r.result.split(',')[1]);r.readAsDataURL(new Blob([b]))});
+async function manda(url,d){const r=await fetch(url,{method:'POST',headers:{'X-Editor':'1','Content-Type':'application/json'},body:JSON.stringify(d||{})}),j=await r.json();if(!r.ok)throw Error(j.erro||'Não deu certo.');return j}
+async function salva(){
+  if(ocupado||!herois.some(h=>mudou(h.id)))return true;ocupado=true;$('#salvar').disabled=true;diz('Salvando...');
+  const vai=copia(conf),arq={...novos},so={};for(const h of herois)if(mudou(h.id))so[h.id]=vai[h.id];
+  try{const a={};for(const n in arq)a[n]=await b64(arq[n]);const r=await manda('/salvar',{conf:so,arquivos:a});salvo=vai;for(const n in arq)if(novos[n]===arq[n])delete novos[n];if(Object.keys(arq).length)hist=[];marcas=r.marcas;ocupado=false;painel();return true}
+  catch(e){ocupado=false;painel();diz('Não salvou: '+(e instanceof TypeError?'a janela preta do editor foi fechada. Abra o EDITAR_HEROIS.bat.':e.message),'erro');return false}}
+async function vigia(){       // desenho salvo por fora (Aseprite) ou JSON mudado por outra pessoa
+  if(ocupado||document.hidden)return;let m;try{m=await(await fetch('/marcas')).json()}catch{return}if(ocupado)return;let r=false;
+  if(m['herois.json']!==marcas['herois.json']&&!herois.some(h=>mudou(h.id))){const d=await(await fetch('/dados')).json();conf=completa(d.conf);salvo=copia(conf);r=true}
+  for(const n in m)if(n.endsWith('.png')&&m[n]!==marcas[n]&&!(n in novos)&&usa(n)){try{const i=prepara(await abre('/arte/'+n+'?'+m[n]));imgs[n]=i;hist.forEach(q=>{if(!(n in q.novos))q.imgs[n]=i});r=true}catch{m[n]=0}}
+  marcas=m;if(r){herois.forEach(h=>miniatura(h.id));pinta()}}
+const usa=n=>herois.some(h=>conf[h.id].sprite===n||conf[h.id].fundo===n);
+const completa=c=>Object.fromEntries(herois.map(h=>[h.id,Object.fromEntries(Object.keys(PAD).map(k=>[k,(c[h.id]||{})[k]??PAD[k]]))]));
+function escolhe(id){atual=id;pinta()}
+const k=$('#carta');let pega=null;
+k.onpointerdown=e=>{if(e.button)return;const r=k.getBoundingClientRect(),z=Math.max(540/r.width,760/r.height);pega={x:e.clientX,y:e.clientY,a:conf[atual][K('x')],b:conf[atual][K('y')],z,g:'arrasta'+Date.now()};k.setPointerCapture(e.pointerId)};
+k.onpointermove=e=>{if(!pega)return;const x=Math.round(pega.a+(e.clientX-pega.x)*pega.z),y=Math.round(pega.b+(e.clientY-pega.y)*pega.z),c=conf[atual];if(c[K('x')]===x&&c[K('y')]===y)return;grupo===pega.g?quando=Date.now():marca(pega.g);c[K('x')]=Math.max(-2000,Math.min(2000,x));c[K('y')]=Math.max(-2000,Math.min(2000,y));pinta()};
+k.onpointerup=k.onpointercancel=()=>pega=null;
+k.addEventListener('wheel',e=>{e.preventDefault();poeValor('zoom',conf[atual][K('zoom')]+(e.deltaY<0?1:-1)*(e.shiftKey?5:1))},{passive:false});
+k.onkeydown=e=>{const d={ArrowLeft:['x',-1],ArrowRight:['x',1],ArrowUp:['y',-1],ArrowDown:['y',1],'+':['zoom',1],'=':['zoom',1],'-':['zoom',-1]}[e.key];if(!d)return;e.preventDefault();poeValor(d[0],conf[atual][K(d[0])]+d[1]*(e.shiftKey&&d[0]!=='zoom'?10:1))};
+for(const q of['zoom','x','y']){for(const e of[$('#'+q),$('#'+q+'r')])e.oninput=()=>{if(e.value!=='')poeValor(q,+e.value)};$('#'+q).onblur=painel}
+$$('.abas button').forEach(b=>b.onclick=()=>{camada=b.dataset.camada;pinta()});
+$('#troca').onchange=e=>{troca(e.target.files[0]);e.target.value=''};
+const p=$('#palco');addEventListener('dragover',e=>{e.preventDefault();p.classList.toggle('solta',p.contains(e.target))});addEventListener('dragleave',()=>p.classList.remove('solta'));addEventListener('drop',e=>{e.preventDefault();p.classList.remove('solta');if(p.contains(e.target))troca(e.dataTransfer.files[0])});
+$('#centra').onclick=()=>{marca('centra'+Date.now());centraliza();pinta()};
+$('#todos').onclick=()=>{marca('todos'+Date.now());const z=conf[atual].zoom;herois.forEach(h=>{conf[h.id].zoom=z;miniatura(h.id)});pinta()};
+$('#volta').onclick=async()=>{const id=atual;marca('volta'+Date.now());for(const n of[id+'.png',id+'_fundo.png'])if(n in novos){delete novos[n];delete imgs[n];if(marcas[n])imgs[n]=prepara(await abre('/arte/'+n+'?'+marcas[n]))}conf[id]=copia(salvo[id]);miniatura(id);pinta()};
+$('#desfaz').onclick=()=>{const h=hist.pop();if(!h)return;grupo='';conf=h.conf;imgs=h.imgs;novos=h.novos;atual=h.atual;herois.forEach(q=>miniatura(q.id));pinta()};
+$('#salvar').onclick=salva;$('#jogar').onclick=async()=>{if(!await salva())return;try{await manda('/jogar');diz('Abrindo o jogo...')}catch(e){diz(e.message,'erro')}};
+for(const q of['hud','raios','fora','guias'])$('#'+q).onchange=pinta;
+addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;if(e.key==='s'){e.preventDefault();salva()}else if(e.key==='z'){e.preventDefault();$('#desfaz').click()}});
+addEventListener('beforeunload',e=>{if(herois.some(h=>mudou(h.id)))e.preventDefault()});
+(async()=>{try{
+  const d=await(await fetch('/dados')).json();herois=d.herois;marcas=d.marcas;conf=completa(d.conf);salvo=copia(conf);
+  await document.fonts.load('40px Jersey');pecas.janela=await abre('/peca/janela.png');for(const r of new Set(herois.map(h=>h.reino)))pecas[r]=await abre(`/peca/moldura_${r}.png`);
+  for(const[n,a]of[['vida','vida'],['golpe','golpe'],['carga','i_carga']])pecas[n]=await abre(`/ui/${a}.png`);
+  await Promise.all(herois.flatMap(h=>[conf[h.id].sprite,conf[h.id].fundo]).filter(n=>n&&marcas[n]).map(async n=>imgs[n]=prepara(await abre('/arte/'+n+'?'+marcas[n]))));
+  for(const h of herois){const b=document.createElement('button'),c=tela(156,214),s=document.createElement('span');b.dataset.id=h.id;b.style.setProperty('--c',h.cor);s.textContent=h.nome;b.append(c,s);b.onclick=()=>escolhe(h.id);$('#lista').append(b);miniatura(h.id)}
+  escolhe(herois[0].id);setInterval(vigia,1500)}catch(e){diz('Não abriu: '+e.message,'erro')}})();
+</script></body></html>

@@ -2,7 +2,7 @@
 
 **Jogar no navegador:** https://paulo-aragao.github.io/Soulstones-FL/
 
-**Documentos:** [o jogo (GDD)](docs/GDD.md) | [guia para agents](AGENTS.md)
+**Documentos:** [o jogo (GDD)](docs/GDD.md) | [guia das artes](docs/ARTES.md) | [guia para agents](AGENTS.md)
 
 **Jogar:** dois cliques em `JOGAR.bat`. F11 liga a tela cheia.
 **Editar:** abra o `project.godot` no Godot 4.8.
@@ -12,8 +12,8 @@
 - Testar regras e equilíbrio: `Godot --headless --path . -s tools/testes.gd -- 200`
 - Teste visual com capturas: `bash tools/rodar.sh C:/pasta --rapido`  (`--menus` testa só os menus)
 
-As artes são cópias reduzidas das suas (`tools/preparar_assets.py`). Os sons foram criados por código (`tools/gerar_sons.py`).
-Bordas: Kenney (CC0). Fonte: Cinzel (OFL).
+As artes em pixel são geradas por `tools/pixel.py` e ficam fora do repositório. Para trocar um desenho: [guia das artes](docs/ARTES.md). Heróis: `EDITAR_HEROIS.bat`. Cartas de uso: `ATUALIZAR_ARTES.bat`. Os sons foram criados por código (`tools/gerar_sons.py`).
+Fonte: Jersey 15 (OFL).
 
 ## Versão web
 - Exportar: `Godot --headless --path . --export-release "Web" build/web/index.html` (precisa de `modelo_web/web_nothreads_release.zip`, do pacote oficial de modelos de exportação do Godot 4.8)
