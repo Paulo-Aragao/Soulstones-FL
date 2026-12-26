@@ -79,7 +79,7 @@ func _ready() -> void:
 		guia.preparar(self)
 	palco.add_child(fx)
 	fx.z_index = 40
-	Sfx.musica("music_battle")
+	Sfx.musica("bgm")
 	_abertura()
 
 func _vagalumes() -> CPUParticles2D:
@@ -557,8 +557,8 @@ func _ev(e: Dictionary) -> void:
 					t.tween_property(h.tag_bg, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 					t.tween_property(h.tag_bg, "modulate", Color.WHITE, 0.45)
 					h.flash(0.4)
-					origem = h.position
-					if e.id in ["estevao", "magnus"]: fx.orbe(h.position, hv[e.s][r_f[e.s]].position, Data.IC_COR[Data.HEROIS[h.id].ap[0][0]], 0.22, 60, 80)
+					if not e.id in ["gael", "novak", "admora"]: origem = h.position   # nesses, quem ataca continua sendo a carta ou a frente
+					if e.id in ["estevao", "magnus", "novak"]: fx.orbe(h.position, hv[e.s][r_f[e.s]].position, Data.IC_COR[Data.HEROIS[h.id].ap[-1][0]], 0.22, 60, 80)
 					Sfx.play("gem", 0.8, 0.8)
 			await wait(0.14)
 		"enter": await _ev_enter(e)

@@ -23,7 +23,7 @@ func setup(t0: Array, t1: Array, first: int, seed_: int = -1) -> void:
 			uid += 1
 			d.append([uid, c])
 		var side := {"h": [], "f": 0, "deck": d, "hand": [], "disc": [], "gems": 0, "sh": 0,
-			"swapped": false, "jura": false, "n": 0, "kept": 0}
+			"swapped": false, "jura": false, "n": 0, "kept": 0, "novak": false, "admora": false}
 		for h in t: side.h.append([h, Data.VIDA, 0, 0])
 		_shuffle(side.deck)
 		s.append(side)
@@ -65,7 +65,10 @@ func vivos(p: int, so_banco := false) -> Array:
 	return a
 
 func golpe(p: int) -> int:
-	return Data.HEROIS[s[p].h[s[p].f][0]].golpe + (1 if atras(p, "lucille") else 0) + furia()
+	return Data.HEROIS[s[p].h[s[p].f][0]].golpe + (1 if atras(p, "lucille") else 0) + (2 if _gael(p) else 0) + furia()
+
+func _gael(p: int) -> bool:
+	return s[p].h[s[p].f][1] <= Data.VIDA_GAEL and atras(p, "gael")
 
 func furia() -> int:
 	return maxi(0, (turn - Data.FURIA_TURNO) / 2 + 1) if turn >= Data.FURIA_TURNO else 0
@@ -74,7 +77,7 @@ func furia() -> int:
 func start() -> void:
 	var p := active
 	var q: Dictionary = s[p]
-	q.sh = 0; q.swapped = false; q.n = 0
+	q.sh = 0; q.swapped = false; q.n = 0; q.novak = false; q.admora = false
 	for x in s: x.jura = false
 	q.gems = (Data.GEMAS if turn > 0 else Data.GEMAS - 1) + q.kept
 	q.kept = 0
@@ -129,6 +132,7 @@ func _run() -> void:
 		match fila.pop_front():
 			"golpe":
 				if turn > 0:
+					if _gael(p): e({"t": "passive", "s": p, "id": "gael"})
 					e({"t": "strike", "s": p, "i": q.f, "n": golpe(p)})
 					var o := 1 - p
 					hurt(o, s[o].f, golpe(p), "golpe")
@@ -299,7 +303,22 @@ func enter(p: int, i: int, troca: bool) -> void:
 				var d: Array = s[o].hand.pop_at(rng.randi_range(0, s[o].hand.size() - 1))
 				s[o].disc.append(d)
 				e({"t": "discard", "s": o, "u": d[0], "c": d[1]})
+		"gael":
+			hurt(o, s[o].f, c, "magia")
+			if winner < 0: shield(p, c)
+		"novak":
+			hurt(o, s[o].f, 1 + c, "magia", true)
+			hurt(p, i, 1, "si")
+		"admora": hurt(o, s[o].f, c, "magia", true)
 	e({"t": "entered", "s": p})
+
+## Apoio de Admora: +1 so no primeiro dano de carta do turno.
+func _admora(p: int) -> int:
+	if s[p].admora: return 0
+	s[p].admora = true
+	if not atras(p, "admora"): return 0
+	e({"t": "passive", "s": p, "id": "admora"})
+	return 1
 
 func play(idx: int) -> void:
 	var p := active
@@ -313,16 +332,19 @@ func play(idx: int) -> void:
 	if f.has("gema"):
 		q.gems += f.gema
 		e({"t": "gems", "s": p, "n": q.gems})
-	if f.has("si"): hurt(p, q.f, f.si, "si")
+	if f.has("si") and hurt(p, q.f, f.si, "si") > 0 and not q.novak and atras(p, "novak"):
+		q.novak = true
+		e({"t": "passive", "s": p, "id": "novak"})
+		draw(p, 1)
 	if f.has("dano"):
 		var alvo: int = s[o].f
 		var banco := vivos(o, true)
-		for k in f.get("vezes", 1): hurt(o, alvo, f.dano, "carta", f.has("fura"))
+		for k in f.get("vezes", 1): hurt(o, alvo, f.dano + _admora(p), "carta", f.has("fura"))
 		if f.has("todos"):
 			for k in banco: hurt(o, k, f.todos, "carta")
-		if f.has("tras"):
-			var a := _fraco(o)
-			if a >= 0: hurt(o, a, f.tras, "carta")
+	if f.has("tras"):
+		var a := _fraco(o)
+		if a >= 0: hurt(o, a, f.tras + _admora(p), "carta")
 	if winner < 0:
 		if f.has("cura"): heal(p, q.f, f.cura)
 		if f.has("escudo"): shield(p, f.escudo)

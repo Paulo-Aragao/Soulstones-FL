@@ -51,7 +51,7 @@ func _init(hid := "lucille", l := 0, i := 0) -> void:
 	add_child(som)
 	add_child(corpo)
 	arte = Sprite2D.new()
-	arte.texture = ArteHeroi.textura(id, lado)
+	arte.texture = ArteHeroi.textura(id)
 	UI.nitido(arte)
 	mat = ShaderMaterial.new()
 	mat.shader = load("res://shaders/hero_px.gdshader")

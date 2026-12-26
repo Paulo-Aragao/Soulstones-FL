@@ -46,9 +46,8 @@ func musica(n: String) -> void:
 		t.tween_callback(m.queue_free)
 	mus = AudioStreamPlayer.new()
 	add_child(mus)
-	var st: AudioStreamWAV = load("res://assets/sfx/%s.wav" % n).duplicate()
-	st.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	st.loop_end = int(st.get_length() * st.mix_rate)
+	var st: AudioStreamOggVorbis = load("res://assets/sfx/%s.ogg" % n).duplicate()   # o Godot so toca .ogg em Vorbis, nao em Opus
+	st.loop = true
 	mus.stream = st
 	mus.volume_db = -50.0
 	mus.play()

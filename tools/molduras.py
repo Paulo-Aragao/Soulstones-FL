@@ -167,7 +167,9 @@ CEN={'lucille':lambda:pilha(['outono_1.png',('outono_2.png',70),'outono_luz.png'
 'aiyra':lambda:pilha(['alta_1.png','alta_2.png'],HW,HH,60,50),'nara':lambda:pilha(['ilusao_1.png',('ilusao_2.png',95)],HW,HH,30,70),
 'magnus':lambda:pilha(['nuvens.png'],HW,HH,10,20),'estevao':lambda:amplia('aurora.png',2,30,0,HW,HH),'lira':lambda:amplia('deserto.png',3,30,0,HW,HH),
 'narakayi':lambda:pilha(['dusk_1.png',('dusk_2.png',50),('dusk_3.png',20),('dusk_5.png',10)],HW,HH,100,20),
-'mugen':lambda:ab('castelo.gif').crop((40,8,40+HW,8+HH)).convert('RGB'),'bonsilf':lambda:ab('praia.png').crop((120,25,120+HW,25+HH)).convert('RGB')}
+'mugen':lambda:ab('castelo.gif').crop((40,8,40+HW,8+HH)).convert('RGB'),'bonsilf':lambda:ab('praia.png').crop((120,25,120+HW,25+HH)).convert('RGB'),
+'gael':lambda:pilha(['outono_1.png',('outono_2.png',10),('outono_3.png',30)],HW,HH,0,20),'novak':lambda:pilha(['dusk_1.png',('dusk_2.png',150),('dusk_3.png',90)],HW,HH,0,20),
+'admora':lambda:pilha(['praia.png'],HW,HH,60,58)}
 def fundos():   # 9:16, atras do duelo e dos menus
     F={'bg1':pilha(['outono_1.png',('outono_2.png',60),('outono_3.png',62)],144,256,30,0,96),
             'bg2':pilha(['ilusao_1.png',('ilusao_2.png',10)],153,272),

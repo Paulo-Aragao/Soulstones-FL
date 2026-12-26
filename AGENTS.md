@@ -53,6 +53,7 @@ O estado das regras já está no **fim** da ação enquanto a tela ainda anima o
 | `gems`, `kept` | gemas agora, e guardadas para o próximo turno |
 | `sh` | escudo do lado |
 | `swapped`, `jura`, `n` | já trocou, Estêvão já protegeu, cartas jogadas no turno |
+| `novak`, `admora` | Apoio de Novak e de Admora já usado no turno |
 
 Fora de `s`: `turn` (cada turno de um lado conta 1), `active`, `pending` (lado que precisa escolher quem entra, ou -1), `winner` (ou -1).
 
@@ -80,12 +81,12 @@ Só em `data.gd`. **Atenção:** os valores da Entrada existem em dois lugares: 
 Para um efeito novo: tratar em `Rules.play()`, `Data.texto()` e `Data.icones()`, com ícone em `tools/icones.py`, cor em `IC_COR` e linha em `SIMBOLOS`.
 
 ### Criar um herói
-1. `Data.HEROIS` e `Data.ORDEM`. Campos `ap` (ícones do Apoio), `en` (`[ícone, [valores de 0 a 4 cargas], sufixo, extras]`), `apoio`, `entrada`, `cartas`.
+1. `Data.HEROIS` e `Data.ORDEM`. Campos `ap` (ícones do Apoio), `en` (`[ícone, [valores de 0 a 4 cargas], sufixo, extras]`; extra é `[ícone, texto]` ou `[ícone, [valor por carga]]`), `apoio`, `entrada`, `cartas`.
 2. Apoio: usar `atras(lado, "id")` no ponto certo de `rules.gd` e emitir `passive`.
 3. Entrada: caso em `Rules.enter()`.
 4. Rode `python tools/pixel.py`: cria um vulto na cor do reino e a linha em `herois.json`. A arte entra depois pelo editor (ver [docs/ARTES.md](docs/ARTES.md)). Mantenha a ordem `nome`, `reino`, `golpe` na entrada: `molduras.py` lê o `data.gd` por texto.
 5. Testes em `tools/testes.gd` e uma simulação.
-6. A tela de escolha tem 12 posições: 6 colunas, uma por reino, 2 heróis cada (`POR_REINO`). A posição sai do reino, e a vaga sem herói mostra "EM BREVE" (`_reinos()`). Um terceiro herói no mesmo reino não cabe sem redesenhar. A Coleção se ajusta sozinha.
+6. A tela de escolha tem 12 posições: 6 colunas, uma por reino, 2 heróis cada (`POR_REINO`). A posição sai do reino, e a vaga sem herói mostra "EM BREVE" (`_reinos()`). As 12 estão ocupadas. Um terceiro herói no mesmo reino não cabe sem redesenhar. A Coleção se ajusta sozinha.
 
 ### Criar um evento
 Emitir com `e({"t": ...})` nas regras e tratar em `Battle._ev()`. Evento sem tratamento é ignorado em silêncio.
@@ -100,10 +101,10 @@ Sem isso a mecânica funciona, mas ninguém é avisado. Aula vista fica em `jogo
 
 ### Visual pixel art
 - É o **único visual**, decisão do autor. O antigo (ilustrações, Cinzel, painéis lisos) foi removido e só existe no histórico do Git.
-- `python tools/pixel.py` gera `assets/pixel/` a partir de `arte_pixel/`. Depois, `--import`. As duas pastas ficam **fora do Git**: há artes de terceiros sem licença conferida. **Sem `assets/pixel/` o jogo não abre direito**, então uma cópia nova do repositório não roda nem exporta. A versão web leva `assets/pixel/` e os provisórios, porque o autor pediu para publicar como estava. Lembre isso a ele antes de cada publicação, até a lista de [docs/ARTES.md](docs/ARTES.md) fechar.
+- `python tools/pixel.py` gera `assets/pixel/` a partir de `arte_pixel/`. Depois, `--import`. As duas pastas ficam **fora do Git**: há artes de terceiros sem licença conferida. **Sem `assets/pixel/` o jogo não abre direito**, então uma cópia nova do repositório não roda nem exporta. A versão web leva `assets/pixel/` e os cenários provisórios, porque o autor pediu para publicar como estava. Lembre isso a ele antes de cada publicação, até a lista de [docs/ARTES.md](docs/ARTES.md) fechar.
 - `UI.arte("cards/muro")` lê de `assets/pixel/`. Os ícones das cartas têm 16x16; a escolha de cada um está em `CARTAS`, em `pixel.py`.
 - Do autor, dentro do Git: `assets/ui/logo.png` (menu) e `assets/ui/s.png` (ícone do programa e verso das cartas).
-- Autorais: lucille, aiyra, magnus, estevao, bonsilf e narakayi. Provisórios: nara, lira, mugen e todos os cenários. O autor está desenhando o resto. Sprite, cenário, posição e zoom de cada um ficam em `assets/herois/herois.json`, editado por `EDITAR_HEROIS.bat` (`tools/editor_herois.py` e `tools/editor/index.html`). **Não mude valores que o autor ajustou.** Passo a passo: [docs/ARTES.md](docs/ARTES.md).
+- Os 12 heróis são autorais. Provisórios: todos os cenários. Sprite, cenário, posição e zoom de cada um ficam em `assets/herois/herois.json`, editado por `EDITAR_HEROIS.bat` (`tools/editor_herois.py` e `tools/editor/index.html`). **Não mude valores que o autor ajustou.** Passo a passo: [docs/ARTES.md](docs/ARTES.md).
 - A conta que monta a carta existe duas vezes, no jogo (`ArteHeroi._compor`) e no editor (`compor`). Mudou uma, mude a outra.
 - Rodando pelo Godot, `ArteHeroi` lê os PNG direto da pasta e percebe mudanças. No jogo exportado, usa os importados. Montar uma carta leva uns 15 ms no computador; por isso `adianta()` monta todas aos poucos durante o menu.
 - `pixel.py` só cria provisório para herói sem arte: não mexe no que já existe. Para as cartas de uso, `arte_pixel/cartas/<id>.png` e `ATUALIZAR_ARTES.bat`.
@@ -177,14 +178,18 @@ $G --headless --path . --export-release "Web" build/web/index.html
 | `HeroView.so_arte()` nos menus | Coleção e escolha mostram vida e golpe; cargas e faixas só atrapalham. O título mostra só a arte |
 | Rolagem da Coleção feita à mão | O `ScrollContainer` não rola arrastando com o mouse |
 | Trocar custa 1 gema, uma vez por turno | De graça, trocar sempre seria a melhor jogada |
-| Seleção em colunas por reino, 2 heróis cada | Pedido do autor: 12 heróis. Faltam um de Rubi, um de Diamante e um de Safira, com efeitos a decidir por ele |
+| Seleção em colunas por reino, 2 heróis cada | Pedido do autor: 12 heróis, todos prontos |
 | Zoom de 75% e JSON por herói, com editor web | O 100% ficou perto demais. O autor quer ajustar cada um sozinho |
+| Zoom de 62% em gael, novak, admora, nara, lira e mugen | Esses desenhos têm 134 pixels de altura, e não 110. Com 62%, as cabeças ficam do tamanho das outras |
+| Admora com golpe 2; Novak com golpe 3 e Entrada que tira 1 de vida | Escolha do autor: com os números iniciais (3, 2 e 2), venciam 70% e 25%. Hoje, 59% e 39% |
 | Raio para carga, hexágono para gema | Quando eram parecidos, confundiam |
 | Entradas quase sempre dependem da carga | Valor fixo alto tirava o sentido de esperar |
 | Veneno da Entrada de Mugen limitado a 2 | Sem limite, Mugen chegou a 62% de vitórias |
 | Golpes de Nara 3; Aiyra e Lira 2; Narakayí 2; Mugen e Estêvão 1 | Ajuste por simulação depois da votação dos efeitos |
 | Lucille sem mudança; Bonsilf com nerf na Entrada (descarta 1, com 3 cargas rouba 1) | Votação do autor; nerf pedido depois por ele |
-| Sons criados por código | Não havia sons no projeto. São provisórios |
+| Efeitos sonoros criados por código | Não havia sons no projeto. São provisórios |
+| Uma música só, `bgm.ogg`, no menu e no duelo | Escolha do autor. `Sfx.musica` só toca `.ogg` em Vorbis: Opus não abre no Godot. `music_menu.wav` e `music_battle.wav` são as antigas, sem uso e fora da exportação |
+| Herói igual nos dois lados, sem espelhar | Pedido do autor |
 | Tutorial em jogo, uma aula por mecânica | Texto antes do duelo era lido e esquecido. A aula chega quando a mecânica aparece, com o alvo destacado |
 
 **Efeitos de herói são decididos pelo autor.** Proponha opções e espere a escolha. Ajuste de número para equilibrar pode ser feito, desde que avisado.
@@ -192,7 +197,8 @@ $G --headless --path . --export-release "Web" build/web/index.html
 ## Cuidados
 - **O repositório é público.** Não coloque nome de pessoa, e-mail, caminho de usuário nem documento interno.
 - Commit e envio só quando o autor pedir. Confira o autor do commit: aqui se usa o e-mail anônimo do GitHub.
-- Os ícones de 24 cartas vêm de pacotes prontos, com licença a conferir. Não adicione outros sem saber a licença.
+- Artes das 9 cartas de Gael, Novak e Admora: provisórias, escolhidas por agent entre opções com licença anotada. O autor ainda não aprovou.
+- Artes das outras 29 cartas, escolhidas pelo autor: 24 do Fantasy RPG Icons Pack (CraftPix, compra confirmada pelo autor), 2 da CraftPix com licença OGA-BY 3.0 (exige crédito) e 3 geradas no ComfyUI (FLUX.2 klein, Apache 2.0). Lista em `arte_pixel/CREDITOS_CARTAS.md`, fora do Git. Não adicione outras sem saber a licença.
 - `tools/preparar_assets.py` só funciona no computador do autor: lê as artes originais fora deste repositório e nunca deve alterá-las.
 - `gerar_icones.py`, `gerar_sons.py` e `preparar_assets.py` **sobrescrevem** arquivos em `assets/`. `gerar_icones.py` e `preparar_assets.py` são do visual antigo: não rode, trazem de volta as artes e o logo velhos.
 

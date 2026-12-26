@@ -40,7 +40,7 @@ input[type=range]{width:100%;accent-color:var(--ouro)}
 <button id="desfaz" title="Ctrl+Z" disabled>Desfazer</button><button id="jogar">Abrir o jogo</button><button id="salvar" class="forte" title="Ctrl+S" disabled>Salvar</button></header>
 <nav id="lista" aria-label="Heróis"></nav>
 <main><div id="palco"><canvas id="carta" width="540" height="760" tabindex="0" aria-label="Carta do herói. Arraste para mover, use a roda do mouse para o zoom ou as setas para ajustar."></canvas></div>
-<div id="previas"><figure><canvas data-e=".95" data-l="0"></canvas>Na frente</figure><figure><canvas data-e=".70" data-l="0" data-atras="1"></canvas>Atrás</figure><figure><canvas data-e=".95" data-l="1"></canvas>Rival</figure><figure><canvas data-e=".385" data-l="0"></canvas>Na seleção</figure></div></main>
+<div id="previas"><figure><canvas data-e=".95"></canvas>Na frente</figure><figure><canvas data-e=".70" data-atras="1"></canvas>Atrás</figure><figure><canvas data-e=".385"></canvas>Na seleção</figure></div></main>
 <aside><h2 id="nome"></h2><p class="sub" id="reino"></p>
 <div class="abas" role="tablist"><button role="tab" data-camada="sprite">Personagem</button><button role="tab" data-camada="fundo">Cenário</button></div>
 <div class="arq"><p><b id="arq"></b><small id="medida"></small></p><label><input type="file" id="troca" accept="image/png"><span class="bt">Trocar imagem</span></label></div>
@@ -69,7 +69,6 @@ function prepara(i){          // guarda a imagem, a versao com contorno escuro e
   const t=tela(w,h),y=t.getContext('2d');y.drawImage(i,0,0);y.globalCompositeOperation='source-in';y.fillStyle='#100a18';y.fillRect(0,0,w,h);
   const g=tela(w+2,h+2),z=g.getContext('2d');for(let q=0;q<9;q++)z.drawImage(t,q%3,q/3|0);z.drawImage(c,1,1);
   return {w,h,c,g,caixa:e<0?[0,0,w,h]:[a,b,e+1,f+1],opaca:cheio===w*h}}
-function espelha(c){const o=tela(c.width,c.height),x=o.getContext('2d');x.translate(c.width,0);x.scale(-1,1);x.drawImage(c,0,0);return o}
 /* Mesma conta de scripts/arte_heroi.gd. Mudou aqui, mude la. */
 function poe(x,c,esc,cx,cy){
   const a=[Math.max(0,Math.floor(-cx/esc)),Math.max(0,Math.floor(-cy/esc))],b=[Math.min(c.width,Math.ceil((W-cx)/esc)),Math.min(c.height,Math.ceil((H-cy)/esc))];
@@ -77,12 +76,12 @@ function poe(x,c,esc,cx,cy){
   const p=[Math.round(cx+a[0]*esc),Math.round(cy+a[1]*esc)],q=[Math.round(cx+b[0]*esc),Math.round(cy+b[1]*esc)];
   if(q[0]>p[0]&&q[1]>p[1])x.drawImage(c,a[0],a[1],b[0]-a[0],b[1]-a[1],p[0],p[1],q[0]-p[0],q[1]-p[1])}
 function mistura(hex,k){const n=[1,3,5].map(i=>parseInt(hex.substr(i,2),16)),m=[20,14,30];return`rgb(${n.map((v,i)=>Math.round(v+(m[i]-v)*k))})`}
-const lugar=(c,s,vira)=>{const e=PASSO*Math.max(c.zoom,1)/100;return[e,MEIO[0]+(vira?-c.x:c.x)-s.w*e/2-e,TOPO+c.y-e]};
-function compor(h,vira){
+const lugar=(c,s)=>{const e=PASSO*Math.max(c.zoom,1)/100;return[e,MEIO[0]+c.x-s.w*e/2-e,TOPO+c.y-e]};
+function compor(h){
   const c=conf[h.id],o=tela(W,H),x=o.getContext('2d');x.imageSmoothingEnabled=false;x.fillStyle=mistura(h.cor,.6);x.fillRect(0,0,W,H);
   const f=imgs[c.fundo],s=imgs[c.sprite];
   if(f){const e=PASSO*Math.max(c.fundo_zoom,1)/100;poe(x,f.c,e,MEIO[0]+c.fundo_x-f.w*e/2,MEIO[1]+c.fundo_y-f.h*e/2)}
-  if(s){const[e,a,b]=lugar(c,s,vira);poe(x,vira?(s.v??=espelha(s.g)):s.g,e,a,b)}
+  if(s){const[e,a,b]=lugar(c,s);poe(x,s.g,e,a,b)}
   x.globalCompositeOperation='destination-in';x.drawImage(pecas.janela,0,0,W,H);x.globalCompositeOperation='source-over';x.drawImage(pecas[h.reino],0,0,W,H);return o}
 function texto(x,t,px,py,tam,fonte,cor,borda){x.font=`${fonte==='Jersey'?'':'600 '}${tam}px ${fonte}`;x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=borda;x.strokeStyle='#000';x.strokeText(t,px,py);x.fillStyle=cor;x.fillText(t,px,py)}
 function hud(x,h,raios){       // origem no centro da carta, como em hero_view.gd
@@ -93,12 +92,12 @@ function hud(x,h,raios){       // origem no centro da carta, como em hero_view.g
 function pinta(){
   const h=H0(),c=conf[atual],k=$('#carta'),x=k.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,540,760);x.imageSmoothingEnabled=false;x.translate(270,374);
   const s=imgs[c.sprite];
-  if($('#fora').checked&&s){const[e,a,b]=lugar(c,s,false);x.globalAlpha=.3;x.drawImage(s.g,a-W/2,b-H/2,s.g.width*e,s.g.height*e);x.globalAlpha=1}
-  x.drawImage(compor(h,false),-W/2,-H/2);if($('#hud').checked||$('#raios').checked)hud(x,h,$('#raios').checked);
+  if($('#fora').checked&&s){const[e,a,b]=lugar(c,s);x.globalAlpha=.3;x.drawImage(s.g,a-W/2,b-H/2,s.g.width*e,s.g.height*e);x.globalAlpha=1}
+  x.drawImage(compor(h),-W/2,-H/2);if($('#hud').checked||$('#raios').checked)hud(x,h,$('#raios').checked);
   if($('#guias').checked){x.strokeStyle='#fff9';x.lineWidth=1.5;x.setLineDash([8,6]);x.beginPath();for(const l of[[0,-321,0,321],[-234,TOPO-321,234,TOPO-321],[-234,-120,234,-120]]){x.moveTo(l[0],l[1]);x.lineTo(l[2],l[3])}x.stroke();x.setLineDash([])}
-  for(const q of $$('#previas canvas')){const e=+q.dataset.e/3.1,r=devicePixelRatio||1;q.width=Math.round(480*e*r);q.height=Math.round(690*e*r);q.style.width=480*e+'px';const y=q.getContext('2d');y.scale(e*r,e*r);y.translate(240,342);y.drawImage(compor(h,q.dataset.l==='1'),-W/2,-H/2);hud(y,h,!!q.dataset.atras)}
+  for(const q of $$('#previas canvas')){const e=+q.dataset.e/3.1,r=devicePixelRatio||1;q.width=Math.round(480*e*r);q.height=Math.round(690*e*r);q.style.width=480*e+'px';const y=q.getContext('2d');y.scale(e*r,e*r);y.translate(240,342);y.drawImage(compor(h),-W/2,-H/2);hud(y,h,!!q.dataset.atras)}
   miniatura(atual);painel()}
-function miniatura(id){const c=$(`nav [data-id=${id}] canvas`),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.drawImage(compor(herois.find(h=>h.id===id),false),0,0,c.width,c.height)}
+function miniatura(id){const c=$(`nav [data-id=${id}] canvas`),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.drawImage(compor(herois.find(h=>h.id===id)),0,0,c.width,c.height)}
 const mudou=id=>JSON.stringify(conf[id])!==JSON.stringify(salvo[id])||novos[conf[id].sprite]!==undefined||novos[conf[id].fundo]!==undefined;
 function painel(){
   const h=H0(),c=conf[atual],i=imgs[c[camada]];document.documentElement.style.setProperty('--cor',h.cor);

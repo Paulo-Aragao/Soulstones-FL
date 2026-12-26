@@ -54,7 +54,7 @@ func _ready() -> void:
 	l_custo = UI.label(str(d.custo), 44, Color.WHITE, null, 12)
 	frente_n.add_child(UI.caixa(l_custo, Rect2(-148, -195, 80, 60)))
 	var tp := "t_action"
-	if d.ef.has("dano"): tp = "t_attack"
+	if d.ef.has("dano") or d.ef.has("tras"): tp = "t_attack"
 	elif d.ef.has("cura") or d.ef.has("escudo"): tp = "t_support"
 	frente_n.add_child(UI.sprite(UI.tex(tp), 66, Vector2(110, -164)))
 

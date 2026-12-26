@@ -10,24 +10,22 @@ const MEIO := Vector2i(234, 321)       # centro da janela, onde fica o meio do c
 const TOPO := 90                       # linha onde comeca o sprite com y = 0
 const PADRAO := {"sprite": "", "x": 0, "y": 0, "zoom": 75, "fundo": "", "fundo_x": 0, "fundo_y": 0, "fundo_zoom": 100}
 static var _conf := {}
-static var _pronto := {}               # "id_lado" -> textura
+static var _pronto := {}               # id -> textura
 static var _marca := ""
 static var _pecas := {}                # moldura e janela ja ampliadas
 
-static func textura(id: String, lado: int) -> Texture2D:
+static func textura(id: String) -> Texture2D:
 	_confere()
-	var k := "%s_%d" % [id, lado]
-	if not _pronto.has(k): _pronto[k] = ImageTexture.create_from_image(_compor(id, lado == 1))
-	return _pronto[k]
+	if not _pronto.has(id): _pronto[id] = ImageTexture.create_from_image(_compor(id))
+	return _pronto[id]
 
 ## Monta todas aos poucos durante o menu, para a escolha do time abrir sem travar no celular.
 static func adianta(no: Node) -> void:
-	for lado in 2:
-		for id in Data.ORDEM:
-			for q in 2:
-				if not is_instance_valid(no) or not no.is_inside_tree(): return
-				await no.get_tree().process_frame
-			textura(id, lado)
+	for id in Data.ORDEM:
+		for q in 2:
+			if not is_instance_valid(no) or not no.is_inside_tree(): return
+			await no.get_tree().process_frame
+		textura(id)
 
 ## No computador do autor, percebe quando o JSON ou um desenho mudou: basta reabrir a tela.
 static func _confere() -> void:
@@ -80,18 +78,17 @@ static func _poe(o: Image, i: Image, esc: float, canto: Vector2) -> void:
 	if i.detect_alpha() == Image.ALPHA_NONE: o.blit_rect(r, tudo, Vector2i(p))   # opaca: copia direto, mais rapido
 	else: o.blend_rect(r, tudo, Vector2i(p))
 
-static func _compor(id: String, vira: bool) -> Image:
+static func _compor(id: String) -> Image:
 	var c: Dictionary = PADRAO.merged(_conf.get(id, {}), true)
 	var re: String = Data.HEROIS[id].reino
 	var o := Image.create_empty(TAM.x, TAM.y, false, Image.FORMAT_RGBA8)
 	o.fill(Data.REINOS[re].cor.lerp(Color("140e1e"), 0.6))
 	var f := _imagem(c.fundo)
-	if f:                              # o cenario nao espelha no lado do rival
+	if f:
 		var e: float = PASSO * maxf(c.fundo_zoom, 1.0) / 100.0
 		_poe(o, f, e, Vector2(MEIO) + Vector2(c.fundo_x, c.fundo_y) - Vector2(f.get_size()) * e / 2.0)
 	var s := _imagem(c.sprite)
 	if s:
-		if vira: s.flip_x()
 		var e: float = PASSO * maxf(c.zoom, 1.0) / 100.0
 		var t := s.get_size()
 		# contorno escuro de 1 pixel, para o personagem saltar do cenario
@@ -101,7 +98,7 @@ static func _compor(id: String, vira: bool) -> Image:
 		for y in 3:
 			for x in 3: g.blend_rect_mask(tinta, s, Rect2i(Vector2i.ZERO, t), Vector2i(x, y))
 		g.blend_rect(s, Rect2i(Vector2i.ZERO, t), Vector2i.ONE)
-		_poe(o, g, e, Vector2(MEIO.x + (-c.x if vira else c.x) - t.x * e / 2.0 - e, TOPO + c.y - e))
+		_poe(o, g, e, Vector2(MEIO.x + c.x - t.x * e / 2.0 - e, TOPO + c.y - e))
 	var r := Image.create_empty(TAM.x, TAM.y, false, Image.FORMAT_RGBA8)
 	r.blit_rect_mask(o, _peca("janela"), Rect2i(Vector2i.ZERO, TAM), Vector2i.ZERO)
 	r.blend_rect(_peca("moldura_" + re), Rect2i(Vector2i.ZERO, TAM), Vector2i.ZERO)

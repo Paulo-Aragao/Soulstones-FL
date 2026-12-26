@@ -47,7 +47,34 @@ func _ready() -> void:
 	if shots != "":
 		add_child(load("res://tools/robo.gd").new())
 	elif robo: luta()
-	else: titulo()
+	else: intro()
+
+## Logo da empresa antes do menu. Toque pula.
+func intro() -> void:
+	var n := Node2D.new()
+	var v := ColorRect.new()
+	v.color = Color.BLACK
+	v.size = Vector2(1080, 1920)
+	v.mouse_filter = Control.MOUSE_FILTER_STOP
+	n.add_child(v)
+	var logo := UI.sprite(load("res://assets/ui/logo_aragon.png"), 620, Vector2(540, 880))
+	logo.modulate.a = 0.0
+	n.add_child(logo)
+	if not await ir(n): return
+	var t := create_tween()
+	t.tween_property(logo, "modulate:a", 1.0, 0.9)
+	t.tween_interval(1.6)
+	t.tween_property(logo, "modulate:a", 0.0, 0.6)
+	var fim := [false]  # lambda copia variável simples, então usa lista
+	var seguir := func():
+		if fim[0]: return
+		fim[0] = true
+		titulo()
+	t.finished.connect(seguir)
+	v.gui_input.connect(func(ev: InputEvent):
+		if ev.is_pressed() and (ev is InputEventMouseButton or ev is InputEventScreenTouch):
+			t.kill()
+			seguir.call())
 
 func _unhandled_key_input(ev: InputEvent) -> void:
 	if ev.is_pressed() and not ev.is_echo() and ev.keycode == KEY_F11:
@@ -85,7 +112,7 @@ func _base(bg: String, ca: Color, cb: Color) -> Node2D:
 	return n
 
 func titulo() -> void:
-	Sfx.musica("music_menu")
+	Sfx.musica("bgm")
 	var n := _base("bg1", Color("b46bff"), Color("3fe08a"))
 	if not await ir(n): return
 	var ids := ["aiyra", "lucille", "narakayi"]

@@ -55,8 +55,21 @@ const HEROIS := {
 		"ap": [["gema", "guarda 1"]], "en": ["descarta", [1, 1, 1, 1, 1], "", [["rouba", "com 3 cargas"]]],
 		"apoio": "Se sobrar gema no fim do turno, guarda 1 para o próximo.",
 		"entrada": "Descarta 1 carta do inimigo. Com 3 cargas, rouba 1 em vez disso.", "cartas": ["golpe_traicoeiro", "tesouro", "revolver"]},
+	"gael": {"nome": "Gael", "reino": "rubi", "golpe": 2,
+		"ap": [["golpe", "+2 se vida ≤ 8"]], "en": ["dano", [0, 1, 2, 3, 3], "", [["escudo", [0, 1, 2, 3, 3]]]],
+		"apoio": "Enquanto sua frente tiver 8 de vida ou menos, o golpe dela causa +2.",
+		"entrada": "Causa 1 de dano e dá 1 de escudo por carga.", "cartas": ["avanco", "alabarda", "ultima_linha"]},
+	"novak": {"nome": "Novak", "reino": "diamante", "golpe": 3,
+		"ap": [["perde", ""], ["vira", ""], ["compra", "+1"]], "en": ["fura", [1, 2, 3, 4, 4], "", [["perde", "-1"]]],
+		"apoio": "Uma vez por turno, quando você perde vida por uma carta sua, compra 1.",
+		"entrada": "Causa 1 de dano, mais 1 por carga, e ignora escudo. Você perde 1 de vida.", "cartas": ["corvo_mensageiro", "estudo", "pulso"]},
+	"admora": {"nome": "Admora", "reino": "safira", "golpe": 2,
+		"ap": [["dano", "+1 na 1ª carta"]], "en": ["fura", [0, 1, 2, 3, 3]],
+		"apoio": "A primeira carta de dano que você joga no turno causa +1.",
+		"entrada": "Causa 1 de dano por carga e ignora escudo.", "cartas": ["lamina", "cutelo", "abordagem"]},
 }
-const ORDEM := ["lucille", "aiyra", "magnus", "estevao", "narakayi", "bonsilf", "nara", "mugen", "lira"]
+const ORDEM := ["lucille", "aiyra", "magnus", "estevao", "narakayi", "bonsilf", "nara", "mugen", "lira", "gael", "novak", "admora"]
+const VIDA_GAEL := 8   # Apoio de Gael: vale com a frente nesta vida ou menos
 
 ## Efeitos: dano, vezes, fura, todos, tras, si, cura, escudo, compra, carga, gema, descarta
 const CARTAS := {
@@ -87,6 +100,15 @@ const CARTAS := {
 	"golpe_traicoeiro": {"nome": "Golpe Traiçoeiro", "reino": "safira", "custo": 1, "ef": {"dano": 2, "fura": 1}},
 	"tesouro": {"nome": "Tesouro do Mar", "reino": "safira", "custo": 0, "ef": {"gema": 1}},
 	"revolver": {"nome": "Revólver de Dieu", "reino": "safira", "custo": 2, "ef": {"dano": 4}},
+	"avanco": {"nome": "Avanço da Guarda", "reino": "rubi", "custo": 1, "ef": {"dano": 3, "si": 1}},
+	"alabarda": {"nome": "Golpe de Alabarda", "reino": "rubi", "custo": 2, "ef": {"dano": 3, "escudo": 2}},
+	"ultima_linha": {"nome": "Última Linha", "reino": "rubi", "custo": 3, "ef": {"dano": 5, "carga": 1}},
+	"corvo_mensageiro": {"nome": "Corvo Mensageiro", "reino": "diamante", "custo": 1, "ef": {"tras": 1, "compra": 1}},
+	"estudo": {"nome": "Estudo Proibido", "reino": "diamante", "custo": 0, "ef": {"carga": 1, "si": 1}},
+	"pulso": {"nome": "Pulso Corrompido", "reino": "diamante", "custo": 2, "ef": {"dano": 4, "fura": 1, "si": 1}},
+	"lamina": {"nome": "Lâmina Ágil", "reino": "safira", "custo": 1, "ef": {"dano": 1, "vezes": 2}},
+	"cutelo": {"nome": "Golpe de Cutelo", "reino": "safira", "custo": 2, "ef": {"dano": 3, "fura": 1}},
+	"abordagem": {"nome": "Abordagem", "reino": "safira", "custo": 3, "ef": {"dano": 6, "descarta": 1}},
 	"recompensa": {"nome": "Recompensa", "reino": "neutro", "custo": 1, "ef": {"compra": 2}},
 	"bussola": {"nome": "Bússola de Calico", "reino": "neutro", "custo": 1, "ef": {"carga": 1, "compra": 1}},
 }
@@ -130,7 +152,10 @@ static func entrada_v(id: String, cargas: int) -> int:
 ## Icones da entrada com N cargas: valor, sufixo e efeito extra.
 static func entrada_ic(id: String, c: int) -> Array:
 	var d: Array = HEROIS[id].en
-	return [[d[0], str(entrada_v(id, c)) + (" " + d[2] if d.size() > 2 and d[2] != "" else "")]] + (d[3] if d.size() > 3 else [])
+	var a := [[d[0], str(entrada_v(id, c)) + (" " + d[2] if d.size() > 2 and d[2] != "" else "")]]
+	for x in (d[3] if d.size() > 3 else []):   # extra fixo (texto) ou com um valor por carga (lista)
+		a.append([x[0], str(x[1][clampi(c, 0, 4)]) if x[1] is Array else x[1]])
+	return a
 
 ## Efeitos de uma carta como pares [icone, texto].
 static func icones(id: String) -> Array:
@@ -170,7 +195,7 @@ static func texto(id: String) -> String:
 		if e.has("todos"): t += " na frente e %d em cada um atrás" % e.todos
 		if e.has("fura"): t += ", ignora escudo"
 		p.append(t)
-	if e.has("tras"): p.append("%d no mais fraco de trás" % e.tras)
+	if e.has("tras"): p.append(("%d no mais fraco de trás" if e.has("dano") else "%d de dano no mais fraco de trás") % e.tras)
 	if e.has("cura"): p.append("Cura %d" % e.cura)
 	if e.has("escudo"): p.append("Escudo %d" % e.escudo)
 	if e.has("compra"): p.append("Compra %d" % e.compra)

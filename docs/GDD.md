@@ -20,7 +20,7 @@ Os números oficiais estão em `scripts/data.gd`. Se este texto e o código disc
 | Plataformas | Windows e navegador |
 | Tela | Vertical (1080 x 1920), pensada para celular |
 | Duração | Cerca de 7 rodadas por duelo |
-| Conteúdo | 9 heróis, 29 cartas, 3 rivais |
+| Conteúdo | 12 heróis (2 por reino), 38 cartas, 3 rivais |
 | Inspirações | Pokémon TCG Pocket (herói em destaque e banco) e Genshin Impact TCG (trocar quem está ativo) |
 
 ### Pilares
@@ -147,11 +147,17 @@ A partir da **rodada 5**, o golpe da frente cresce 1 por rodada, para os dois la
 | **Narakayí** | Ametista | 2 | Quando um inimigo cai, ganha 1 gema e compra 1 | 1 + `n` de dano; se derrubar, compra 2 | Finalizar |
 | **Mugen** | Ametista | 1 | O golpe da frente põe 1 de veneno | `n` de veneno, até 2 | Dano que ignora escudo |
 | **Bonsilf** | Safira | 3 | Se sobrar gema, guarda 1 | Descarta 1 carta do inimigo; com 3 cargas, rouba 1 em vez disso | Recursos |
+| **Gael** | Rubi | 2 | Enquanto sua frente tiver 8 de vida ou menos, o golpe dela causa +2 | `n` de dano e `n` de escudo | Vanguarda ofensivo |
+| **Novak** | Diamante | 3 | Uma vez por turno, quando você perde vida por uma carta sua, compra 1 | 1 + `n` de dano, ignora escudo; você perde 1 de vida | Risco e recompensa |
+| **Admora** | Safira | 2 | A primeira carta de dano que você joga no turno causa +1 | `n` de dano, ignora escudo | Combate ágil |
 
 **Detalhes**
 - Nara: o Apoio só vale na troca paga, não quando um herói cai. Ele também vale quando é ela que sai da frente. Sem ninguém no banco inimigo, a Entrada acerta a frente.
 - Estêvão: não protege quando está com 1 de vida.
 - Magnus: a gema paga a própria troca, se ela foi paga.
+- Gael: a vida da frente é conferida na hora do golpe.
+- Novak: a perda de vida da Entrada nunca o derruba, ele fica com pelo menos 1. O Apoio vale também com cartas de outros heróis que tiram vida (Narakayí, Mugen e Gael). Se a frente está com 1 de vida e não perde nada, ele não compra.
+- Admora: o +1 vale só para o primeiro dano causado por carta no turno. Em Lâmina Ágil, só o primeiro dos dois golpes. Não vale no golpe do fim do turno.
 
 ---
 
@@ -186,8 +192,19 @@ A partir da **rodada 5**, o golpe da frente cresce 1 por rodada, para os dois la
 | Golpe Traiçoeiro | Bonsilf | Safira | 1 | 2 de dano, ignora escudo |
 | Tesouro do Mar | Bonsilf | Safira | 0 | +1 gema |
 | Revólver de Dieu | Bonsilf | Safira | 2 | 4 de dano |
+| Avanço da Guarda | Gael | Rubi | 1 | 3 de dano; você perde 1 de vida |
+| Golpe de Alabarda | Gael | Rubi | 2 | 3 de dano; escudo 2 |
+| Última Linha | Gael | Rubi | 3 | 5 de dano; +1 carga em quem está atrás |
+| Corvo Mensageiro | Novak | Diamante | 1 | 1 de dano no mais fraco de trás; compra 1 |
+| Estudo Proibido | Novak | Diamante | 0 | +1 carga em quem está atrás; você perde 1 de vida |
+| Pulso Corrompido | Novak | Diamante | 2 | 4 de dano, ignora escudo; você perde 1 de vida |
+| Lâmina Ágil | Admora | Safira | 1 | 1 de dano, 2 vezes |
+| Golpe de Cutelo | Admora | Safira | 2 | 3 de dano, ignora escudo |
+| Abordagem | Admora | Safira | 3 | 6 de dano; inimigo perde 1 carta |
 | Recompensa | todos | Neutro | 1 | Compra 2 |
 | Bússola de Calico | todos | Neutro | 1 | Compra 1; +1 carga em quem está atrás |
+
+Corvo Mensageiro sem ninguém no banco inimigo não causa dano, só compra.
 
 As neutras entram uma vez em todo baralho. Cada uma das outras entra duas vezes, junto com o seu herói.
 
@@ -229,7 +246,7 @@ São três duelos em sequência. Vencer os três dá o título de campeão.
 4. **Duelo.**
 5. **Resultado:** próximo duelo ou revanche, mudar o time, menu.
 
-**Coleção** (pelo menu): as 29 cartas, em uma fila por herói, com as neutras no fim. Tem filtro por reino. Tocar em uma carta ou herói mostra em tamanho grande, com o texto. É só consulta: todas as cartas já estão liberadas.
+**Coleção** (pelo menu): as 38 cartas, em uma fila por herói, com as neutras no fim. Tem filtro por reino. Tocar em uma carta ou herói mostra em tamanho grande, com o texto. É só consulta: todas as cartas já estão liberadas.
 
 Durante o duelo, a pausa tem opções, lista de símbolos e desistir.
 
@@ -317,6 +334,9 @@ O fio que liga as histórias é o roubo da **Joia da Alma**, que empurra os rein
 - **Narakayí:** feiticeiro que voltou do exílio e hoje governa Ametista.
 - **Estêvão:** paladino de 19 anos, criado pela igreja, que descobre um plano sujo dentro dela.
 - **Bonsilf:** capitã pirata de 28 anos que finge ajudar na guerra para roubar a Joia. O arquivo de história escreve "Bonnsif": **definir a grafia oficial.**
+- **Gael:** jovem de 19 anos da Guarda Real de Rhedoria, filho de agricultores. Foi um dos únicos sobreviventes da emboscada à caravana que levava a Joia da Alma para Diamante, e luta com sua alabarda para recuperá-la antes que a guerra destrua seu povo.
+- **Novak Flamvell:** aprendiz rebelde de 18 anos, filho do líder da ordem de magos de Crystalion Arcadia. Oprimido pela pressão do pai e pela genialidade de seu mestre, roubou pesquisas da academia e recorreu à Magia Negra e à invocação de corvos, corrompendo o próprio braço em busca de poder.
+- **Admora:** pirata de 16 anos de Abylmar, conhecida como "Mestre do Cutelo" e mão direita de Bonsilf. Fugiu de casa, foi escravizada por outra tripulação e salva por Bonsilf. Luta com espada curta e cutelo para provar seu valor e conquistar a Joia ao lado da capitã.
 - **Nara, Lira e Mugen:** não aparecem no arquivo de história do projeto. **A escrever.**
 
 ### Arte
@@ -325,13 +345,11 @@ O fio que liga as histórias é o roubo da **Joia da Alma**, que empurra os rein
 - **Cartas de uso:** a arte vai até a borda dourada, sem moldura interna.
 - **Vida e golpe** aparecem na carta do herói no duelo, na Coleção e na escolha do time.
 - **Escudo:** ícone com o número acima da vida e contorno azul em volta da carta.
-- **Personagens autorais já no jogo:** Lucille, Aiyra, Magnus, Estêvão, Bonsilf e Narakayí. **Ainda provisórios:** Nara, Lira e Mugen, e todos os cenários dos heróis.
-- **Enquadramento:** zoom padrão de 75%, do topo até o quadril, para as armas aparecerem. Cada herói tem posição e zoom próprios, no personagem e no cenário, ajustados em um editor que mostra a carta na hora. Passo a passo no [guia das artes](ARTES.md).
-
-**A criar:** 3 heróis, para cada reino ter 2: um de Rubi, um de Diamante e um de Safira.
+- **Os 12 personagens são autorais.** **Ainda provisórios:** os cenários dos heróis e as artes das 9 cartas de Gael, Novak e Admora.
+- **Enquadramento:** zoom de 75% para desenhos de cerca de 110 pixels de altura e de 62% para os de 134, para todos ficarem do mesmo tamanho, do topo até o quadril, para as armas aparecerem. Cada herói tem posição e zoom próprios, no personagem e no cenário, ajustados em um editor que mostra a carta na hora. Passo a passo no [guia das artes](ARTES.md).
 
 ### Som
-23 arquivos criados por código: 21 efeitos e 2 músicas. São **provisórios**.
+Uma música de fundo, escolhida pelo autor, toca sem parar no menu e no duelo (`assets/sfx/bgm.ogg`). Os 21 efeitos foram criados por código e são **provisórios**.
 
 ---
 
@@ -340,31 +358,31 @@ O fio que liga as histórias é o roubo da **Joia da Alma**, que empurra os rein
 ### Metas
 | Medida | Meta | Hoje |
 |---|---|---|
-| Vitórias de cada herói | 45% a 55% | 32% a 58% |
-| Quem começa vence | 48% a 52% | cerca de 49% |
-| Duração | 5 a 7 rodadas | 6,5 a 7 rodadas (mediana) |
-| Trocas por partida, somando os dois lados | 3 ou mais | pouco mais de 3 |
+| Vitórias de cada herói | 45% a 55% | 37% a 64% |
+| Quem começa vence | 48% a 52% | cerca de 51% |
+| Duração | 5 a 7 rodadas | 6 rodadas (mediana) |
+| Trocas por partida, somando os dois lados | 3 ou mais | cerca de 3 |
 | Partidas travadas | 0 | 0 |
 
 As metas são uma proposta para guiar os ajustes. Pode mudá-las.
 
 ### Vitórias por herói
-240 partidas do computador contra ele mesmo (4 grupos de 60), com times ao acaso. Com cerca de 80 partidas por herói, a margem é de uns 5 pontos. Medido com a regra de 3 derrotas para vencer.
+720 partidas do computador contra ele mesmo, com times ao acaso entre os 12 heróis. São cerca de 360 partidas por herói, e a margem é de uns 5 pontos.
 
-| Bonsilf | Estêvão | Lira | Nara | Lucille | Narakayí | Magnus | Mugen | Aiyra |
-|---|---|---|---|---|---|---|---|---|
-| 51% | 42% | 49% | 58% | 53% | 48% | 58% | 32% | 51% |
+| Gael | Admora | Nara | Narakayí | Magnus | Lira | Estêvão | Lucille | Bonsilf | Aiyra | Novak | Mugen |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 64% | 59% | 57% | 53% | 52% | 51% | 49% | 48% | 46% | 40% | 39% | 37% |
 
-Com a regra de 3 derrotas, as partidas ficaram mais longas: a mediana foi de 5 para 6,5 a 7 rodadas. Com a Fúria na rodada 5, as partidas longas tinham encurtado; a regra nova alongou de novo.
+Antes do ajuste, Admora vencia 70% e Novak 25%.
 
 ### O que esses números não dizem
 O computador não é uma pessoa. Antes da mudança de efeitos, Nara vencia 52% nas simulações, mas era sentida como forte demais por quem jogava. **Quando os dois discordam, vale a sensação de quem joga.**
 
 ### Pontos de atenção
-1. **Mugen** caiu para 32%, de 42% antes da regra de 3 derrotas (e de 46% antes da mudança do veneno). Está fora da meta. Não foi ajustado: decisão do autor.
-2. **Magnus** e **Nara** estão no topo, com 58%. Estão dentro da meta, mas perto do limite.
-3. **Estêvão** está em 42%. Ainda dentro da meta, mas abaixo da média.
-4. **Quem começa** está perto do equilíbrio, com 49%.
+1. **Gael** é agora o mais forte, com 64%. Não foi ajustado: decisão do autor.
+2. **Admora** (59%) ainda está um pouco acima da meta.
+3. **Mugen** (37%), **Novak** (39%) e **Aiyra** (40%) estão abaixo da meta.
+4. **Quem começa** está perto do equilíbrio, com 51%.
 
 ---
 
@@ -380,9 +398,11 @@ O computador não é uma pessoa. Antes da mudança de efeitos, Nara vencia 52% n
 ### Pendências conhecidas
 - Jogar em celular de verdade: toque, tamanho do texto e fluidez.
 - Ouvir e refazer os sons.
-- Trocar as artes provisórias por autorais: Nara, Lira, Mugen, os cenários dos heróis e os ícones das cartas. As de terceiros não têm licença conferida e estão na versão web.
+- Aprovar ou trocar as artes das 9 cartas novas e os cenários dos heróis.
+- Pôr no jogo o crédito da CraftPix.net, exigido por algumas artes das cartas.
+- Decidir se Gael (64%) precisa de ajuste. Ver seção 13.
+- Gael, Novak e Admora ainda não aparecem em nenhum time rival.
 - Ajustar posição e zoom de cada herói no editor.
-- Criar os 3 heróis novos: nome, golpe, Apoio, Entrada e 3 cartas de cada. Um de Rubi, um de Diamante e um de Safira.
 - A lista de símbolos ainda mostra "Causa dano e cura", que nenhum efeito usa mais.
 - Guardar em qual rival o jogador parou.
 
@@ -413,6 +433,9 @@ O computador não é uma pessoa. Antes da mudança de efeitos, Nara vencia 52% n
 | 12 heróis | A escolha do time passou a ter 2 posições por reino, com 3 marcadas "EM BREVE". |
 | Primeiros personagens autorais | Entraram 6 dos 9. O zoom baixou de 100% para 75%, porque os heróis estavam perto demais, e cada um passou a ter ajuste próprio em um editor. |
 | Versão web em pixel art | Publicada com os 6 autorais e o resto provisório. |
+| Gael, Novak e Admora | Cada reino passou a ter 2 heróis: 12 heróis e 38 cartas. Todos os personagens agora são autorais. |
+| Rivais sem espelho e música | O desenho do herói aparece igual nos dois lados. Entrou a música de fundo escolhida pelo autor. |
+| Ajuste de Admora e Novak | Admora: golpe de 3 para 2. Novak: golpe de 2 para 3, e a Entrada tira 1 de vida em vez de 2. Escolha do autor, depois da simulação. |
 
 ### Ideias recusadas
 | Ideia | Por que não |

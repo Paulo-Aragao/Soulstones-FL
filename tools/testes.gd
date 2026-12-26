@@ -77,6 +77,41 @@ func unit() -> void:
 	r.s[1].h[1][1] = 0; r.s[1].h[2][1] = 1; r.s[1].h[0][1] = 1; mao(r, ["flecha_comum"]); r.act({"a": "play", "i": 0}); ok(r.winner == -1, "2 quedas nao vence: falta o 3o")
 	r = novo(["narakayi", "aiyra", "lira"], ["narakayi", "lucille", "mugen"])
 	r.s[1].h[1][1] = 0; r.s[1].h[2][1] = 0; r.s[1].h[0][1] = 1; mao(r, ["flecha_comum"]); r.act({"a": "play", "i": 0}); ok(r.winner == 0, "vence com as 3 quedas")
+	# Gael: golpe +2 com a frente em 8 ou menos, conferido na hora do golpe; entrada da dano e escudo
+	r = novo(["lucille", "gael", "lira"], ["narakayi", "bonsilf", "aiyra"])
+	r.s[0].h[0][1] = 9; ok(r.golpe(0) == 2, "Gael: com 9 de vida nao vale"); r.s[0].h[0][1] = 8; ok(r.golpe(0) == 4, "Gael: com 8 de vida +2")
+	r.s[1].hand = []; r.act({"a": "end"}); ok(r.s[1].h[0][1] == V - 4, "Gael: golpe sai com +2")
+	r = novo(["gael", "lucille", "lira"], ["narakayi", "bonsilf", "aiyra"])
+	r.s[0].h[0][1] = 5; ok(r.golpe(0) == 3, "Gael na frente nao se ajuda")
+	mao(r, ["avanco"]); r.s[0].h[0][1] = 9; r.act({"a": "play", "i": 0}); ok(r.s[1].h[0][1] == V - 3 and r.s[0].h[0][1] == 8, "Avanco da Guarda")
+	r.s[0].gems = 3; mao(r, ["ultima_linha"]); var cg: int = r.s[0].h[1][2]; r.act({"a": "play", "i": 0}); ok(r.s[1].h[0][1] == V - 8 and r.s[0].h[1][2] == cg + 1 and r.s[0].h[0][2] == 0, "Ultima Linha")
+	r.s[0].gems = 3; mao(r, ["alabarda"]); r.act({"a": "play", "i": 0}); ok(r.s[1].h[0][1] == V - 11 and r.s[0].sh == 2, "Golpe de Alabarda")
+	# Novak: compra 1 na primeira perda de vida por carta; entrada fura escudo, custa 2 e nunca derruba
+	r = novo(["lucille", "novak", "lira"], ["narakayi", "bonsilf", "aiyra"])
+	mao(r, ["ataque_machado", "estudo"]); r.act({"a": "play", "i": 0}); ok(r.s[0].hand.size() == 2, "Novak compra 1, tambem com carta de outro")
+	r.act({"a": "play", "i": 0}); ok(r.s[0].hand.size() == 1, "Novak: so uma vez por turno")
+	r.act({"a": "end"}); r.act({"a": "end"}); ok(not r.s[0].novak, "Novak volta no turno seguinte")
+	r = novo(["lucille", "novak", "lira"], ["narakayi", "bonsilf", "aiyra"])
+	r.s[0].h[0][1] = 1; mao(r, ["estudo"]); r.act({"a": "play", "i": 0}); ok(r.s[0].hand.is_empty() and not r.s[0].novak, "sem perder vida, Novak nao compra")
+	r = novo(["lucille", "novak", "lira"], ["narakayi", "bonsilf", "aiyra"])
+	r.s[1].sh = 9; mao(r, []); r.s[0].h[1][2] = 2; r.act({"a": "swap", "i": 1}); ok(r.s[1].h[0][1] == V - 3 and r.s[1].sh == 9 and r.s[0].h[1][1] == V - 1 and r.s[0].hand.is_empty(), "Novak entra")
+	r = novo(["lucille", "novak", "lira"], ["narakayi", "bonsilf", "aiyra"])
+	r.s[0].h[1][1] = 1; r.act({"a": "swap", "i": 1}); ok(r.s[0].h[1][1] == 1, "entrada nunca derruba Novak")
+	r = novo(["lucille", "aiyra", "lira"], ["narakayi", "bonsilf", "aiyra"])
+	r.s[1].h[2][1] = 9; mao(r, ["corvo_mensageiro"]); r.act({"a": "play", "i": 0}); ok(r.s[1].h[2][1] == 8 and r.s[1].h[0][1] == V and r.s[0].hand.size() == 1, "Corvo Mensageiro")
+	r.s[1].h[1][1] = 0; r.s[1].h[2][1] = 0; r.s[0].gems = 3; mao(r, ["corvo_mensageiro"]); r.act({"a": "play", "i": 0}); ok(r.s[1].h[0][1] == V and r.s[0].hand.size() == 1, "Corvo sem ninguem atras: so compra")
+	r.s[0].gems = 3; r.s[1].sh = 5; mao(r, ["pulso"]); r.act({"a": "play", "i": 0}); ok(r.s[1].h[0][1] == V - 4 and r.s[1].sh == 5 and r.s[0].h[0][1] == V - 1, "Pulso Corrompido")
+	# Admora: +1 so no primeiro dano de carta do turno, nunca no golpe
+	r = novo(["lucille", "admora", "lira"], ["narakayi", "bonsilf", "aiyra"])
+	r.s[0].gems = 9; mao(r, ["bencao", "lamina", "flecha_comum"]); r.act({"a": "play", "i": 0}); ok(not r.s[0].admora, "carta sem dano nao gasta o apoio")
+	r.act({"a": "play", "i": 0}); ok(r.s[1].h[0][1] == V - 3, "Lamina Agil: 2 e 1"); r.act({"a": "play", "i": 0}); ok(r.s[1].h[0][1] == V - 5, "segunda carta sem bonus")
+	ok(r.golpe(0) == 2, "golpe sem bonus de Admora")
+	r = novo(["lucille", "admora", "lira"], ["narakayi", "bonsilf", "aiyra"])
+	r.s[1].h[2][1] = 9; mao(r, ["corvo_mensageiro"]); r.act({"a": "play", "i": 0}); ok(r.s[1].h[2][1] == 7, "Admora vale no Corvo Mensageiro")
+	r = novo(["admora", "aiyra", "lira"], ["narakayi", "bonsilf", "lucille"])
+	r.s[1].sh = 9; mao(r, ["cutelo"]); r.act({"a": "play", "i": 0}); ok(r.s[1].h[0][1] == V - 3 and r.s[1].sh == 9, "Cutelo fura; Admora na frente nao se ajuda")
+	r.s[1].sh = 0; r.s[0].gems = 3; mao(r, ["abordagem"]); r.act({"a": "play", "i": 0}); ok(r.s[1].h[0][1] == V - 9 and r.s[1].hand.is_empty(), "Abordagem")
+	r = novo(["narakayi", "aiyra", "lira"], ["narakayi", "lucille", "mugen"])
 	r.turn = 7; ok(r.furia() == 0, "sem furia ate a rodada 4"); r.turn = 8; ok(r.furia() == 1, "furia comeca na rodada 5"); r.turn = 9; ok(r.furia() == 1, "furia igual para os dois"); r.turn = 12; ok(r.furia() == 3, "furia cresce")
 	for id in Data.HEROIS:
 		var a: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/herois/herois.json")).get(id, {})
@@ -103,9 +138,10 @@ func unit() -> void:
 					"steal": k.rouba += 1
 					"discard": if e.s == 1: k.descarta += 1
 					"poison": k.veneno += e.get("n", 0)
-			var tipo: String = {"tras": "dano", "dreno": "dano"}.get(Data.HEROIS[id].en[0], Data.HEROIS[id].en[0])
+			var tipo: String = {"tras": "dano", "dreno": "dano", "fura": "dano"}.get(Data.HEROIS[id].en[0], Data.HEROIS[id].en[0])
 			if id == "bonsilf" and c >= 3: tipo = "rouba"   # com 3 cargas rouba em vez de descartar
 			ok(k[tipo] == Data.entrada_v(id, c), "faixa de %s com %d cargas: mostra %d, faz %d" % [id, c, Data.entrada_v(id, c), k[tipo]])
+			if id == "gael": ok(k.escudo == int(Data.entrada_ic(id, c)[1][1]), "escudo de Gael com %d cargas" % c)
 	print("testes de regra: ", "OK" if falhas == 0 else "%d falhas" % falhas)
 func partida(a: Array, b: Array, na: int, nb: int, first: int) -> Array:
 	var r := Rules.new(); r.log_on = false; r.setup(a, b, first); r.start()

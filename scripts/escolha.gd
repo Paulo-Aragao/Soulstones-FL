@@ -251,7 +251,8 @@ func ver(id: String) -> void:
 	for k in 2:
 		var y := 96 + k * 166
 		info.add_child(UI.caixa(_esq(UI.label("Atrás" if k == 0 else "Ao entrar", 28, Data.IC_COR.apoia if k == 0 else Data.IC_COR.carga)), Rect2(36, y, 480, 38)))
-		var t := _esq(UI.label(d.apoio if k == 0 else d.entrada, 30))
+		var tx: String = d.apoio if k == 0 else d.entrada
+		var t := _esq(UI.label(tx, 30 if tx.length() < 60 else 27))   # 3 linhas so cabem menores
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		t.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		info.add_child(UI.caixa(t, Rect2(36, y + 38, 490, 122)))

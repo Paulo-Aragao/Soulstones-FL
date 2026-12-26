@@ -9,7 +9,7 @@ Serve para o autor, fazendo à mão, e para um agent que receba o pedido "atuali
 4. Arraste para posicionar e use a roda do mouse para o zoom. Em **Cenário**, faça o mesmo com o fundo.
 5. **Salvar**, e depois **Abrir o jogo**.
 
-Cada herói tem posição e zoom próprios, e o cenário também. As prévias de baixo mostram a carta na frente, atrás, no lado do rival e na seleção.
+Cada herói tem posição e zoom próprios, e o cenário também. As prévias de baixo mostram a carta na frente, atrás e na seleção.
 
 | Botão ou opção | O que faz |
 |---|---|
@@ -28,10 +28,10 @@ Cada herói tem posição e zoom próprios, e o cenário também. As prévias de
 ## O desenho
 | Item | Regra |
 |---|---|
-| Personagem | PNG em **1x**, corpo inteiro, fundo transparente, 104 a 114 pixels de altura. Não use o 8x |
+| Personagem | PNG em **1x**, corpo inteiro, fundo transparente, 104 a 134 pixels de altura. Não use o 8x |
 | Cenário | PNG de **88 x 124 pixels**, com zoom 75: cobre a carta e fica com o pixel do mesmo tamanho que o do personagem. Outros tamanhos também funcionam |
-| Zoom padrão | **75%**. Aparece do topo até o quadril |
-| Lado | Todos olhando para o mesmo lado. O jogo espelha o personagem no lado do rival. O cenário não espelha |
+| Zoom padrão | **75%** para 104 a 114 pixels de altura, **62%** para cerca de 134. Aparece do topo até o quadril |
+| Lado | Todos olhando para o mesmo lado. O jogo não espelha ninguém: o desenho aparece igual no seu time e no do rival |
 | Bordas | Pixel cheio ou vazio, sem suavizar |
 
 **Não desenhe** moldura, nome, vida, golpe nem gema. O jogo também põe um contorno escuro de 1 pixel em volta do personagem.
@@ -46,7 +46,7 @@ Cada herói tem posição e zoom próprios, e o cenário também. As prévias de
 - `x` positivo vai para a direita e `y` positivo vai para baixo. A carta tem 468 x 642 pontos.
 - Com `x` e `y` em 0, o arquivo do personagem fica no meio, com o topo na linha padrão. O cenário fica no centro da janela.
 - Com zoom 100, cada pixel do desenho tem o tamanho de um pixel da moldura.
-- Nomes: `<id>.png` e `<id>_fundo.png`, minúsculos e sem acento. Ids: lucille, aiyra, nara, magnus, estevao, lira, narakayi, mugen, bonsilf.
+- Nomes: `<id>.png` e `<id>_fundo.png`, minúsculos e sem acento. Ids: lucille, aiyra, nara, magnus, estevao, lira, narakayi, mugen, bonsilf, gael, novak, admora.
 
 ### Se der errado
 | O que aparece | O que fazer |
@@ -64,26 +64,14 @@ Ainda não passam pelo editor:
 - Depois de salvar, dois cliques em `ATUALIZAR_ARTES.bat`, que precisa do Python com a biblioteca Pillow (`pip install pillow`). Ele avisa se o tamanho ou o nome estiver errado.
 - A moldura cobre 1 pixel de cada lado e o nome cobre os 5 de baixo. O custo e o símbolo do tipo ficam por cima dos cantos do alto.
 
-## Os 3 heróis novos
-A tela de montar o time já tem as 12 posições: 6 colunas, uma por reino, com 2 heróis cada. Faltam um de **Rubi**, um de **Diamante** e um de **Safira**. Por enquanto aparece uma carta "EM BREVE", que não pode ser escolhida.
-
-Só a arte não basta para o herói entrar. O autor precisa decidir:
-
-| O que | Exemplo |
-|---|---|
-| Nome e reino | Lucille, Rubi |
-| Golpe | 1, 2 ou 3 |
-| Apoio (enquanto está atrás) | O golpe do herói da frente causa +1 |
-| Entrada (ao ir para a frente) | Causa 1 de dano por carga |
-| 3 cartas próprias | Nome, custo e efeito de cada uma |
-
-Quando o herói entra em `scripts/data.gd`, a carta "EM BREVE" daquele reino some sozinha. Sem arte, ele aparece como um vulto, para dar para testar antes.
+## Outro herói no futuro
+As 12 posições da escolha do time estão ocupadas, 2 por reino. Mais um herói pede redesenhar essa tela. Além da arte, o autor decide nome, reino, golpe, Apoio, Entrada e 3 cartas.
 
 ## Para agents
 - Leia também o [AGENTS.md](../AGENTS.md), seções "Visual pixel art" e "Criar um herói".
 - **Não redesenhe nem redimensione** a arte do autor. Para enquadrar, mude só o `herois.json`. Os originais ficam em `docs/Sprites/`: trabalhe com cópias.
 - **Não mude posição nem zoom que o autor já ajustou.** Ao trocar um desenho, mantenha os números.
-- Arquivos com outro nome: confirme com o autor quem é quem. Até aqui: `arqueiro` = lucille, `cavaleiro` = estevao, `driade` = aiyra, `guerreiro` = narakayi, `mago` = magnus, `pirata` = bonsilf.
+- Arquivos com outro nome: confirme com o autor quem é quem. Até aqui: `arqueiro` = lucille, `cavaleiro` = estevao, `driade` = aiyra, `guerreiro` = narakayi, `mago` = magnus, `pirata` = bonsilf, `alabardeiro` = gael, `feiticeiro_corvo` = novak, `lutadora` = admora, `elfa` = nara, `camponesa` = lira, `feiticeira` = mugen.
 - Não invente efeitos para os heróis novos. Quem decide é o autor.
 
 Passos:
@@ -96,11 +84,11 @@ Passos:
 ## Antes de publicar
 `arte_pixel/`, `assets/pixel/` e os `*_provisorio.png` ficam fora do Git, porque ainda há arte de terceiros. Os seus desenhos, em `assets/herois/`, podem ir para o Git; até o próximo envio, **guarde uma cópia em outro lugar.** A versão web atual foi publicada com artes provisórias, por decisão do autor. Falta trocar o que não está marcado:
 
-- [ ] 9 heróis de hoje (prontos: Lucille, Estêvão, Aiyra, Narakayí, Magnus e Bonsilf; faltam Nara, Lira e Mugen)
-- [ ] 3 heróis novos
-- [ ] Ícones das 29 cartas de uso
+- [x] Os 12 personagens
+- [ ] Artes das 9 cartas de Gael, Novak e Admora (hoje provisórias, com licença anotada; falta o autor aprovar)
+- [ ] Ícones das 29 cartas de uso (artes escolhidas e no jogo; compra do Fantasy RPG Icons Pack confirmada; falta colocar o crédito da CraftPix.net no jogo)
 - [ ] Cenários dos heróis (hoje são CC0, podem ficar se você gostar)
 - [x] Cenários dos menus e do duelo (CC0)
 - [x] Molduras, botões, gemas e símbolos (feitos por código)
 
-Com a lista completa, tirar `assets/pixel/` do `.gitignore`, para uma cópia nova do repositório funcionar.
+Com a lista completa, tirar `assets/pixel/` do `.gitignore`, para uma cópia nova do repositório funcionar. **Antes, conferir se a licença do Fantasy RPG Icons Pack deixa pôr as artes em um repositório público:** `assets/pixel/cards/` tem 24 delas.
