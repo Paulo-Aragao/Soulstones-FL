@@ -5,9 +5,12 @@ var trauma := 0.0
 var palco: Node2D      # o que treme
 var post: ShaderMaterial
 var zoom := 1.0
-var foco := Vector2(540, 960)
+var foco := Vector2.ZERO
 var t := 0.0
 var aberra := 0.0
+
+func _ready() -> void:
+	foco = Mesa.meio()
 
 func _process(dt: float) -> void:
 	t += dt
@@ -36,7 +39,7 @@ func soco(p: Vector2, z := 1.05, d := 0.35) -> void:
 
 func onda(p: Vector2, d := 0.6) -> void:
 	if not post: return
-	post.set_shader_parameter("onda_c", p / Vector2(1080, 1920))
+	post.set_shader_parameter("onda_c", p / Mesa.tam())
 	create_tween().tween_method(func(x: float): post.set_shader_parameter("onda", x), 0.0, 1.0, d)
 
 func estouro(p: Vector2, cor: Color, n := 24, v := 520.0, tam := 26.0, grav := 700.0, vida := 0.6) -> void:
@@ -107,8 +110,8 @@ func orbe(a: Vector2, b: Vector2, cor: Color, d := 0.3, tam := 90.0, curva := 16
 func confete(cores: Array) -> void:
 	for k in cores.size():
 		var c := CPUParticles2D.new()
-		c.position = Vector2(540, -40)
-		c.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE; c.emission_rect_extents = Vector2(560, 10)
+		c.position = Vector2(Mesa.meio().x, -40)
+		c.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE; c.emission_rect_extents = Vector2(Mesa.meio().x + 20, 10)
 		c.amount = 40; c.lifetime = 4.0; c.preprocess = 0.5
 		c.direction = Vector2.DOWN; c.spread = 30; c.gravity = Vector2(0, 220)
 		c.initial_velocity_min = 60; c.initial_velocity_max = 260

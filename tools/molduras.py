@@ -170,10 +170,13 @@ CEN={'lucille':lambda:pilha(['outono_1.png',('outono_2.png',70),'outono_luz.png'
 'mugen':lambda:ab('castelo.gif').crop((40,8,40+HW,8+HH)).convert('RGB'),'bonsilf':lambda:ab('praia.png').crop((120,25,120+HW,25+HH)).convert('RGB'),
 'gael':lambda:pilha(['outono_1.png',('outono_2.png',10),('outono_3.png',30)],HW,HH,0,20),'novak':lambda:pilha(['dusk_1.png',('dusk_2.png',150),('dusk_3.png',90)],HW,HH,0,20),
 'admora':lambda:pilha(['praia.png'],HW,HH,60,58)}
-def fundos():   # 9:16, atras do duelo e dos menus
+def fundos():   # 9:16, atras do duelo e dos menus; os _l sao 16:9, para o duelo deitado
     F={'bg1':pilha(['outono_1.png',('outono_2.png',60),('outono_3.png',62)],144,256,30,0,96),
             'bg2':pilha(['ilusao_1.png',('ilusao_2.png',10)],153,272),
-            'bg3':pilha(['dusk_1.png',('dusk_2.png',70),('dusk_3.png',20),'dusk_4.png',('dusk_5.png',30)],144,256,90,0,96)}
+            'bg3':pilha(['dusk_1.png',('dusk_2.png',70),('dusk_3.png',20),'dusk_4.png',('dusk_5.png',30)],144,256,90,0,96),
+            'bg1_l':pilha(['outono_1.png',('outono_2.png',60),('outono_3.png',62)],256,144,30,16),
+            'bg2_l':pilha(['ilusao_1.png',('ilusao_2.png',10)],272,153,0,100),
+            'bg3_l':pilha(['dusk_1.png',('dusk_2.png',70),('dusk_3.png',20),'dusk_4.png',('dusk_5.png',30)],256,144,90,16)}
     return {k:i.point(lambda v:int(v*.74)) for k,i in F.items()}     # mais escuro, para os textos aparecerem
 
 def vulto(k,spr):       # sombra de um heroi que ainda nao tem arte

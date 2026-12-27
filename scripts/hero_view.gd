@@ -134,6 +134,10 @@ func contem(p: Vector2) -> bool:
 func so_arte(com_numeros := true) -> void:
 	for c in corpo.get_children(): c.visible = c == arte or c == l_nome or com_numeros and c in numeros
 
+## Vira so a arte. Nome, vida e icones continuam legiveis.
+func espelhar(on: bool) -> void:
+	arte.flip_h = on
+
 func set_frente(f: bool) -> void:
 	frente = f
 	tag_bg.visible = not f

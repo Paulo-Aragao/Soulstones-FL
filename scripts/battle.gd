@@ -4,13 +4,7 @@ extends Node2D
 signal acabou(venceu: bool)
 signal sair
 
-const CENTRO := Vector2(540, 800)
-const FRENTE := [Vector2(540, 1085), Vector2(540, 515)]
-const BANCO := [[Vector2(158, 1146), Vector2(922, 1146)], [Vector2(158, 424), Vector2(922, 424)]]
-const E_FRENTE := 0.95
-const E_BANCO := 0.7
-const DECK := [Vector2(1010, 1660), Vector2(990, 90)]
-const LINHA := 1440.0
+## Posicoes: scripts/mesa.gd, uma tabela para cada formato de tela.
 
 var r := Rules.new()
 var nivel := 0
@@ -37,7 +31,7 @@ var sob: CardView = null
 var sel: CardView = null
 var modal: Control = null
 var combo := 0
-var origem := CENTRO
+var origem := Vector2.ZERO
 var atacante: HeroView = null
 var carta_mesa: CardView = null
 var robo := false
@@ -52,16 +46,16 @@ func wait(t: float) -> void:
 	await w.finished
 
 func _ready() -> void:
+	origem = Mesa.v("centro")
 	add_child(palco)
-	fundo = UI.fundo(rival.bg)
-	fundo.position = Vector2(-60, -100); fundo.scale *= Vector2(1.11, 1.105)
+	fundo = Sprite2D.new()
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/fundo.gdshader")
 	m.set_shader_parameter("cor_a", Data.cor(rival.time[0]))
 	m.set_shader_parameter("cor_b", Data.cor(time[0]))
 	fundo.material = m
 	palco.add_child(fundo)
-	palco.add_child(_vagalumes())
+	_cenario()
 	fx.palco = palco; fx.post = post
 	r.setup(time, rival.time, randi() % 2)
 	r.take()
@@ -69,8 +63,9 @@ func _ready() -> void:
 		for i in 3:
 			var h := HeroView.new((time if p == 0 else rival.time)[i], p, i)
 			palco.add_child(h)
-			h.position = Vector2(540, 2300 if p == 0 else -500)
+			h.position = Mesa.v("fora")[p]
 			hv[p].append(h)
+	_espelha()
 	palco.add_child(ui)
 	_hud()
 	if not robo:
@@ -82,11 +77,60 @@ func _ready() -> void:
 	Sfx.musica("bgm")
 	_abertura()
 
+## Cenario e vagalumes no formato atual. A margem extra cobre o tremor.
+func _cenario() -> void:
+	var f := UI.fundo(rival.bg, Mesa.tam())
+	fundo.texture = f.texture; fundo.centered = false
+	fundo.scale = f.scale * 1.11; fundo.position = -Mesa.tam() * 0.055
+	UI.nitido(fundo)
+	f.free()
+	fundo.material.set_shader_parameter("deitada", Mesa.deitada)
+	if vagalumes: vagalumes.queue_free()
+	vagalumes = _vagalumes()
+	palco.add_child(vagalumes)
+	palco.move_child(vagalumes, 1)
+var vagalumes: CPUParticles2D
+
+## A janela mudou de formato. So e chamado com o jogo parado (ver pode_girar).
+func girar() -> void:
+	var pausado := modal != null and modal.has_meta("pausa")
+	modal = null; sob = null; sel = null; arr = null
+	_chip(null)
+	_tira_faixa()
+	if is_instance_valid(ultimo_toast): ultimo_toast.queue_free()
+	if pulso: pulso.kill(); pulso = null
+	for c in ui.get_children(): c.queue_free()
+	gemas = [[], []]
+	mao_ini.clear()
+	n_gem = [0, 0]
+	origem = Mesa.v("centro")
+	fx.foco = Mesa.meio()
+	_cenario()
+	_espelha()
+	_hud()
+	for p in 2: _gem(p, r.s[p].gems)
+	_mao_ini(r.s[1].hand.size())
+	arrumar(0.3)
+	_leque()
+	atualizar()
+	_previa({})
+	if guia: guia.girar()
+	_dicas()
+	if pausado: _pausa()      # mudou o formato pela pausa: ela continua aberta
+	_aula_depois.call_deferred()
+
+## Deitada, os times ficam frente a frente: a arte do rival olha para o jogador. Em pe, ninguem vira.
+func _espelha() -> void:
+	for h in hv[1]: h.espelhar(Mesa.deitada)
+
+func pode_girar() -> bool:
+	return not ocupado and not arr
+
 func _vagalumes() -> CPUParticles2D:
 	var c := CPUParticles2D.new()
-	c.position = Vector2(540, 960)
+	c.position = Mesa.meio()
 	c.material = UI.aditivo()
-	c.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE; c.emission_rect_extents = Vector2(560, 960)
+	c.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE; c.emission_rect_extents = Mesa.meio() + Vector2(20, 0)
 	c.amount = 46; c.lifetime = 7.0; c.preprocess = 7.0
 	c.gravity = Vector2(0, -8); c.initial_velocity_min = 10; c.initial_velocity_max = 40; c.spread = 180
 	var g := Gradient.new()
@@ -98,22 +142,22 @@ func _vagalumes() -> CPUParticles2D:
 
 func _hud() -> void:
 	var n := UI.label(rival.nome, 44, Color("ffe2b0"), UI.titulo(), 12)
-	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	ui.add_child(UI.caixa(n, Rect2(140, 22, 700, 60)))
-	ui.add_child(UI.botao("II", Rect2(24, 24, 96, 96), Color("b9a06a"), _pausa, 40))
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if Mesa.v("nome_dir") else HORIZONTAL_ALIGNMENT_LEFT
+	ui.add_child(UI.caixa(n, Mesa.v("nome")))
+	ui.add_child(UI.botao("II", Mesa.v("pausa"), Color("b9a06a"), _pausa, 40))
 	for p in 2:
 		for k in 8:
-			var pos := Vector2(66 + k * 74, 1478) if p == 0 else Vector2(172 + k * 50, 112)
-			var w := 72.0 if p == 0 else 46.0
+			var pos: Vector2 = Mesa.v("gema")[p] + Vector2(k * Mesa.v("gema_passo")[p], 0)
+			var w: float = Mesa.v("gema_tam")[p]
 			var s := UI.sprite(UI.tex("gem"), w * 0.84, pos)
 			var f := UI.sprite(UI.tex("gem_frame"), w, pos)
 			ui.add_child(f); ui.add_child(s)
 			s.set_meta("b", s.scale); s.set_meta("f", f)
 			gemas[p].append(s)
 	l_dica = UI.label("", 30, Color("fff0c0"), null, 12)
-	ui.add_child(UI.caixa(l_dica, Rect2(40, 1376, 640, 50)))
+	ui.add_child(UI.caixa(l_dica, Mesa.v("dica")))
 	l_dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	bt_fim = UI.botao("ATACAR", Rect2(692, 1424, 364, 104), Color("ff8a3c"), _bt_fim, 44)
+	bt_fim = UI.botao("ATACAR", Mesa.v("atacar"), Color("ff8a3c"), _bt_fim, 44)
 	bt_fim.mouse_entered.connect(func(): if not ocupado: _previa({"a": "end"}))
 	bt_fim.mouse_exited.connect(func(): _previa({}))
 	ui.add_child(bt_fim)
@@ -124,7 +168,7 @@ func _gem(p: int, n: int) -> void:
 		var s: Sprite2D = gemas[p][k]
 		var on := k < n
 		var vis: bool = k < maxi(3, n)
-		s.position.x = (66.0 + k * minf(74.0, 370.0 / maxi(1, n))) if p == 0 else (172.0 + k * minf(50.0, 250.0 / maxi(1, n)))
+		s.position.x = Mesa.v("gema")[p].x + k * minf(Mesa.v("gema_passo")[p], Mesa.v("gema_larg")[p] / maxi(1, n))
 		s.get_meta("f").position.x = s.position.x
 		s.visible = vis; s.get_meta("f").visible = vis
 		s.modulate = Color(0.35, 1.0, 1.7) if on else Color(0.09, 0.10, 0.16)
@@ -140,9 +184,9 @@ func pos_banco(p: int, i: int) -> Vector2:
 	var k := 0
 	for j in 3:
 		if j == r_f[p]: continue
-		if j == i: return BANCO[p][k]
+		if j == i: return Mesa.v("banco")[p][k]
 		k += 1
-	return BANCO[p][0]
+	return Mesa.v("banco")[p][0]
 var r_f := [0, 0]   # frente mostrada na tela
 
 func arrumar(d := 0.45) -> void:
@@ -153,7 +197,7 @@ func arrumar(d := 0.45) -> void:
 			var f: bool = i == r_f[p]
 			h.set_frente(f)
 			h.z_index = 3 if f else 1
-			h.ir(FRENTE[p] if f else pos_banco(p, i), E_FRENTE if f else E_BANCO, d)
+			h.ir(Mesa.v("frente")[p] if f else pos_banco(p, i), Mesa.v("e_frente") if f else Mesa.v("e_banco"), d)
 
 func _abertura() -> void:
 	bt_fim.modulate.a = 0.0
@@ -163,12 +207,12 @@ func _abertura() -> void:
 			var h: HeroView = hv[p][i]
 			var f := i == 0
 			h.set_frente(f); h.z_index = 3 if f else 1
-			h.ir(FRENTE[p] if f else pos_banco(p, i), E_FRENTE if f else E_BANCO, 0.5)
+			h.ir(Mesa.v("frente")[p] if f else pos_banco(p, i), Mesa.v("e_frente") if f else Mesa.v("e_banco"), 0.5)
 			Sfx.play("whoosh", 1.0 + i * 0.1, 0.6)
 			await wait(0.13)
 		fx.tremer(0.25)
 	Sfx.play("enter")
-	fx.onda(CENTRO)
+	fx.onda(Mesa.v("centro"))
 	await faixa("DUELO!", Color("ffcf70"), 0.8)
 	for x in r.s[0].hand: _nova_carta(x[0], x[1]); Sfx.play("draw", 1.0 + mao.size() * 0.05); await wait(0.09)
 	_mao_ini(r.s[1].hand.size())
@@ -177,7 +221,7 @@ func _abertura() -> void:
 	_seguir()
 
 # ---------------- mao ----------------
-func _nova_carta(u: int, c: String, de := DECK[0]) -> CardView:
+func _nova_carta(u: int, c: String, de: Vector2 = Mesa.v("deck")) -> CardView:
 	var cv := CardView.new(c, u)
 	palco.add_child(cv)
 	palco.move_child(cv, ui.get_index())
@@ -188,20 +232,22 @@ func _nova_carta(u: int, c: String, de := DECK[0]) -> CardView:
 
 func _leque() -> void:
 	var n := mao.size()
-	var passo := minf(207.0, 828.0 / maxf(1, n - 1))
+	var passo := minf(Mesa.v("mao_passo"), Mesa.v("mao_larg") / maxf(1, n - 1))
+	var meio: Vector2 = Mesa.v("mao")
+	var lx: Vector2 = Mesa.v("lupa_x")
 	for i in n:
 		var c := mao[i]
 		if c == arr: continue
 		var k := i - (n - 1) / 2.0
-		c.alvo = Vector2(540 + k * passo, 1752 + k * k * 5.0)
+		c.alvo = meio + Vector2(k * passo, k * k * Mesa.v("mao_curva"))
 		c.alvo_rot = k * 0.035
-		c.alvo_esc = 0.86
+		c.alvo_esc = Mesa.v("mao_esc")
 		c.frente_n.modulate = Color.WHITE if c.pagavel or c == sob or c == sel else Color(0.66, 0.66, 0.74)
 		c.z_index = 10 + i
 		c.explicar(c == sob or c == sel)
 		if c == sob or c == sel:
-			c.alvo = Vector2(clampf(c.alvo.x, 225, 855), 1585)
-			c.alvo_rot = 0.0; c.alvo_esc = 1.5; c.z_index = 30
+			c.alvo = Vector2(clampf(c.alvo.x, lx.x, lx.y), Mesa.v("lupa_y"))
+			c.alvo_rot = 0.0; c.alvo_esc = Mesa.v("lupa_esc"); c.z_index = 30
 		elif sob or sel:
 			var d := i - mao.find(sel if sel else sob)
 			c.alvo.x += signf(d) * 60.0 / absf(d)
@@ -209,11 +255,11 @@ func _leque() -> void:
 func _mao_ini(n: int) -> void:
 	while mao_ini.size() > n: mao_ini.pop_back().queue_free()
 	while mao_ini.size() < n:
-		var s := UI.sprite(UI.tex("cardback"), 78, DECK[1])
+		var s := UI.sprite(UI.tex("cardback"), 78, Mesa.v("deck_ini"))
 		ui.add_child(s); mao_ini.append(s)
 	for i in n:
 		var k := i - (n - 1) / 2.0
-		create_tween().tween_property(mao_ini[i], "position", Vector2(800 + k * 44, 96 + k * k * 1.5), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		create_tween().tween_property(mao_ini[i], "position", Mesa.v("mao_ini") + Vector2(k * 44, k * k * 1.5), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		mao_ini[i].rotation = k * 0.06
 
 func atualizar() -> void:
@@ -252,7 +298,7 @@ func _chip(h: HeroView) -> void:
 	if chip: chip.queue_free(); chip = null
 	if not h: return
 	var c := _cargas(0, h.idx)
-	chip = UI.painel(Rect2(150, 744, 780, 118), Color(0.15, 0.11, 0.02, 0.97), Data.IC_COR.carga)
+	chip = UI.painel(Rect2(Mesa.v("chip"), Vector2(780, 118)), Color(0.15, 0.11, 0.02, 0.97), Data.IC_COR.carga)
 	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chip.z_index = 46
 	chip.add_child(UI.linha([["gema", "-1"], ["", "  "], ["carga", str(c)], ["vira", ""]] + Data.entrada_ic(h.id, c), Rect2(0, 0, 780, 114), 58))
@@ -282,7 +328,7 @@ func _carta_em(p: Vector2) -> CardView:
 	return null
 
 func _sobre(p: Vector2) -> void:
-	var c := _carta_em(p) if p.y > LINHA - 190 else null
+	var c := _carta_em(p) if p.y > Mesa.v("sobe") else null
 	if c != sob:
 		sob = c
 		if c:
@@ -314,19 +360,19 @@ func _arrastando(p: Vector2) -> void:
 	if arr is CardView:
 		arr.alvo = p; arr.alvo_rot = 0.0; arr.alvo_esc = 0.92; arr.z_index = 35
 		_leque()
-		var ok: bool = p.y < LINHA and arr.pagavel and not ocupado
+		var ok: bool = p.y < Mesa.v("linha") and arr.pagavel and not ocupado
 		arr.brilho.modulate = Color(1.2, 1.0, 0.4, 0.8) if ok else Color(0.4, 1.0, 0.8, 0.3 if arr.pagavel else 0.0)
 		_previa({"a": "play", "i": mao.find(arr)} if ok else {})
 	else:
 		arr.position = p; arr.z_index = 20
-		arr.scale = Vector2.ONE * 0.78
+		arr.scale = Vector2.ONE * (Mesa.v("e_banco") + 0.08)
 		var ok2 := _sobre_frente(p)
 		hv[0][r_f[0]].realce(ok2)
 		if not chip: _chip(arr)
 		_previa({"a": "swap", "i": arr.idx} if ok2 else {})
 
 func _sobre_frente(p: Vector2) -> bool:
-	return Rect2(FRENTE[0] - Vector2(230, 300), Vector2(460, 600)).has_point(p)
+	return Rect2(Mesa.v("frente")[0] - Vector2(230, 300), Vector2(460, 600)).has_point(p)
 
 func _pode_trocar(h: HeroView) -> bool:
 	return h.lado == 0 and h.idx != r_f[0] and not ocupado and r.active == 0 and r.can_swap()
@@ -338,7 +384,7 @@ func _solta(p: Vector2) -> void:
 	_previa({})
 	if a is CardView:
 		if arr_moveu:
-			if p.y < LINHA: _tenta_carta(a)
+			if p.y < Mesa.v("linha"): _tenta_carta(a)
 			else: _leque()
 		elif sel == a: sel = null; _tenta_carta(a)
 		else: sel = a; sob = null; _leque()
@@ -379,7 +425,10 @@ func _previa(x: Dictionary) -> void:
 func detalhe(h: HeroView) -> void:
 	var d: Dictionary = Data.HEROIS[h.id]
 	Sfx.play("click")
-	modal = UI.painel(Rect2(50, 560, 980, 650), Color(0.04, 0.05, 0.1, 0.98), Data.cor(h.id))
+	var lugar: Vector2 = Mesa.v("detalhe")
+	if Mesa.deitada and guia and guia.mostrando:      # ao lado do cartao da aula, nao embaixo
+		lugar.x = 0.0 if guia.cartao.position.x > 480.0 else 930.0
+	modal = UI.painel(Rect2(lugar, Vector2(980, 650)), Color(0.04, 0.05, 0.1, 0.98), Data.cor(h.id))
 	modal.z_index = 60
 	ui.add_child(modal)
 	modal.add_child(UI.caixa(UI.label(d.nome, 60, Color("ffe9c0"), UI.titulo()), Rect2(50, 26, 880, 74)))
@@ -411,26 +460,41 @@ func fechar_modal() -> void:
 	var t := create_tween()
 	t.tween_property(m, "modulate:a", 0.0, 0.1)
 	t.tween_callback(m.queue_free)
+	_aula_depois.call_deferred()
+
+## Aula que esperava a janela fechar. Adiada porque SIMBOLOS fecha a pausa e abre outra em seguida.
+func _aula_depois() -> void:
+	if guia and not modal and not ocupado and not fim: guia.checar()
+
+## Pausa e simbolos cobrem a mesa. O detalhe do heroi nao: ele convive com a aula.
+func menu_aberto() -> bool:
+	return modal != null and (modal.has_meta("pausa") or modal.has_meta("simbolos"))
 
 func _pausa() -> void:
 	if modal or fim: return
-	modal = UI.painel(Rect2(140, 400, 800, 1080), Color(0.04, 0.05, 0.1, 0.98))
+	var area: Rect2 = Mesa.v("menu")
+	var bts: Array = Mesa.v("menu_bt")
+	var tb := Vector2(500, 100)
+	modal = UI.painel(area, Color(0.04, 0.05, 0.1, 0.98))
+	modal.set_meta("pausa", true)
 	modal.z_index = 60
 	ui.add_child(modal)
-	modal.add_child(UI.caixa(UI.label("PAUSA", 64, Color("ffe2b0"), UI.titulo()), Rect2(0, 40, 800, 90)))
-	Telas.opcoes(modal, 160)
-	modal.add_child(UI.botao("CONTINUAR", Rect2(150, 690, 500, 100), Color("3fe08a"), fechar_modal))
-	modal.add_child(UI.botao("SÍMBOLOS", Rect2(150, 810, 500, 100), Data.IC_COR.carga, func(): fechar_modal(); _simbolos()))
-	modal.add_child(UI.botao("DESISTIR", Rect2(150, 930, 500, 100), Color("e8364a"), func(): sair.emit()))
+	modal.add_child(UI.caixa(UI.label("PAUSA", 64, Color("ffe2b0"), UI.titulo()), Rect2(0, 40, area.size.x, 90)))
+	Telas.opcoes(modal, Mesa.v("menu_op").y)
+	modal.add_child(UI.botao("CONTINUAR", Rect2(bts[0], tb), Color("3fe08a"), fechar_modal))
+	modal.add_child(UI.botao("SÍMBOLOS", Rect2(bts[1], tb), Data.IC_COR.carga, func(): fechar_modal(); _simbolos()))
+	modal.add_child(UI.botao("DESISTIR", Rect2(bts[2], tb), Color("e8364a"), func(): sair.emit()))
 	_abre(modal)
 
 func _simbolos() -> void:
-	modal = UI.painel(Rect2(40, 330, 1000, 1220), Color(0.04, 0.05, 0.1, 0.98), Data.IC_COR.carga)
+	var area: Rect2 = Mesa.v("simbolos")
+	modal = UI.painel(area, Color(0.04, 0.05, 0.1, 0.98), Data.IC_COR.carga)
+	modal.set_meta("simbolos", true)
 	modal.z_index = 60
 	ui.add_child(modal)
-	modal.add_child(UI.caixa(UI.label("SÍMBOLOS", 60, Color("ffe2b0"), UI.titulo()), Rect2(0, 24, 1000, 80)))
-	Telas.simbolos(modal, Vector2(30, 120), 940)
-	modal.add_child(UI.caixa(UI.label("Toque para fechar", 30, Color("9aa0b8")), Rect2(0, 1150, 1000, 50)))
+	modal.add_child(UI.caixa(UI.label("SÍMBOLOS", 60, Color("ffe2b0"), UI.titulo()), Rect2(0, 24, area.size.x, 80)))
+	Telas.simbolos(modal, Vector2(30, 120), area.size.x - 60, Mesa.v("simb_col"))
+	modal.add_child(UI.caixa(UI.label("Toque para fechar", 30, Color("9aa0b8")), Rect2(0, area.size.y - 70, area.size.x, 50)))
 	modal.gui_input.connect(func(e: InputEvent): if e is InputEventMouseButton and e.pressed: fechar_modal())
 	_abre(modal)
 
@@ -535,11 +599,11 @@ func _ev(e: Dictionary) -> void:
 			var h := _hero(e)
 			h.set_veneno(e.v)
 			if e.has("n"):
-				await fx.orbe(origem if origem != CENTRO else hv[1 - e.s][r_f[1 - e.s]].position, h.position, Data.IC_COR.veneno, 0.22 / v(), 90, 180)
+				await fx.orbe(origem if origem != Mesa.v("centro") else hv[1 - e.s][r_f[1 - e.s]].position, h.position, Data.IC_COR.veneno, 0.22 / v(), 90, 180)
 				fx.estouro(h.position, Data.IC_COR.veneno, 26, 420, 26, -120, 0.8)
 				fx.numero(h.position + Vector2(0, -90), "VENENO +%d" % e.n, Data.IC_COR.veneno, 60)
 				Sfx.play("steal", 0.6)
-				origem = CENTRO
+				origem = Mesa.v("centro")
 				await wait(0.2)
 		"shield":
 			var h: HeroView = hv[e.s][r_f[e.s]]
@@ -562,7 +626,7 @@ func _ev(e: Dictionary) -> void:
 					Sfx.play("gem", 0.8, 0.8)
 			await wait(0.14)
 		"enter": await _ev_enter(e)
-		"entered": origem = CENTRO; await wait(0.12)
+		"entered": origem = Mesa.v("centro"); await wait(0.12)
 		"ko": await _ev_ko(e)
 		"furia":
 			Sfx.play("ko", 0.8)
@@ -582,7 +646,7 @@ func _ev_play(e: Dictionary) -> void:
 		_mao_ini(maxi(0, mao_ini.size() - 1))
 		c = CardView.new(e.c, e.u)
 		palco.add_child(c)
-		c.position = Vector2(800, 100); c.scale = Vector2(0.25, 0.25)
+		c.position = Mesa.v("mao_ini"); c.scale = Vector2(0.25, 0.25)
 	c.solta = true
 	c.explicar(true)
 	c.z_index = 36
@@ -591,17 +655,17 @@ func _ev_play(e: Dictionary) -> void:
 	Sfx.play("play", 1.0 + minf(combo, 6) * 0.07)
 	_gem(e.s, e.gems)
 	var t := create_tween().set_parallel()
-	t.tween_property(c, "position", CENTRO, 0.24 / v()).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(c, "position", Mesa.v("centro"), 0.24 / v()).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_property(c, "scale", Vector2.ONE * 1.35, 0.24 / v()).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_property(c, "rotation", 0.0, 0.2); t.tween_property(c, "skew", 0.0, 0.2)
 	carta_mesa = c
-	origem = CENTRO
+	origem = Mesa.v("centro")
 	await wait(0.34 if e.s == 0 else 0.62)
-	fx.clarao(CENTRO, Data.cor(e.c), 700, 0.25)
+	fx.clarao(Mesa.v("centro"), Data.cor(e.c), 700, 0.25)
 	if Data.CARTAS[e.c].ef.has("dano"):
 		create_tween().tween_property(c, "scale", Vector2.ONE * 1.1, 0.1)
 	combo += 1
-	if combo >= 2: fx.numero(Vector2(860, 800), "COMBO x%d" % combo, Color("ffd257"), 46 + combo * 6)
+	if combo >= 2: fx.numero(Mesa.v("combo"), "COMBO x%d" % combo, Color("ffd257"), 46 + combo * 6)
 
 func _some_carta(c: CardView) -> void:
 	fx.estouro(c.position, Data.cor(c.id), 30, 460, 20, -200, 0.7)
@@ -610,23 +674,28 @@ func _some_carta(c: CardView) -> void:
 	t.tween_property(c, "modulate", Color(4, 4, 4, 0), 0.18)
 	t.chain().tween_callback(c.queue_free)
 
+## Escala do golpe: estica ou encolhe na direcao em que o heroi anda.
+func _amassa(lado_a_lado: float, no_rumo: float) -> Vector2:
+	return Vector2(no_rumo, lado_a_lado) if Mesa.deitada else Vector2(lado_a_lado, no_rumo)
+
 func _ev_strike(e: Dictionary) -> void:
 	var h := _hero(e)
 	atacante = h
 	h.z_index = 25
-	var d := -1.0 if e.s == 0 else 1.0
+	var d := Mesa.rumo(e.s)
+	var gira := d.x + d.y      # inclina para tras ao tomar impulso e para a frente ao bater
 	var t := create_tween().set_parallel()
-	t.tween_property(h, "position", FRENTE[e.s] - Vector2(0, d * 90), 0.24 / v()).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	t.tween_property(h, "scale", Vector2(1.04, 0.86), 0.24 / v())
-	t.tween_property(h, "rotation", -0.07 * d, 0.24 / v())
+	t.tween_property(h, "position", Mesa.v("frente")[e.s] - d * 90, 0.24 / v()).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	t.tween_property(h, "scale", _amassa(1.04, 0.86), 0.24 / v())
+	t.tween_property(h, "rotation", -0.07 * gira, 0.24 / v())
 	await t.finished
 	h.flash(0.5, 0.15)
 	await wait(0.06)
 	Sfx.play("whoosh", 1.2)
 	var a := create_tween().set_parallel()
-	a.tween_property(h, "position", FRENTE[1 - e.s] - Vector2(0, d * 270), 0.1).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_EXPO)
-	a.tween_property(h, "scale", Vector2(0.88, 1.1), 0.1)
-	a.tween_property(h, "rotation", 0.05 * d, 0.1)
+	a.tween_property(h, "position", Mesa.v("frente")[1 - e.s] - d * 270, 0.1).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_EXPO)
+	a.tween_property(h, "scale", _amassa(0.88, 1.1), 0.1)
+	a.tween_property(h, "rotation", 0.05 * gira, 0.1)
 	await a.finished
 
 func _ev_dmg(e: Dictionary) -> void:
@@ -638,7 +707,7 @@ func _ev_dmg(e: Dictionary) -> void:
 		await fx.orbe(origem, p, cor, 0.2 / v(), 120, randf_range(-220, 220))
 	elif e.k == "magia":
 		cor = Data.cor(hv[1 - e.s][r_f[1 - e.s]].id)
-		await fx.orbe(origem if origem != CENTRO else hv[1 - e.s][r_f[1 - e.s]].position, p, cor, 0.24 / v(), 110, randf_range(-200, 200))
+		await fx.orbe(origem if origem != Mesa.v("centro") else hv[1 - e.s][r_f[1 - e.s]].position, p, cor, 0.24 / v(), 110, randf_range(-200, 200))
 	elif e.k == "espinho":
 		cor = Data.IC_COR.espinho
 		await fx.orbe(hv[1 - e.s][r_f[1 - e.s]].position, p, cor, 0.16 / v(), 80, 120)
@@ -647,7 +716,7 @@ func _ev_dmg(e: Dictionary) -> void:
 		fx.subir(p, cor, Vector2(150, 180) * h.scale.x, 18)
 	elif e.k == "juramento": cor = Data.IC_COR.escudo
 	elif e.k == "si": cor = Color("b0203a")
-	var dir := Vector2.UP if e.s == 1 else Vector2.DOWN
+	var dir := Mesa.rumo(1 - e.s)
 	if e.bl > 0:
 		Sfx.play("block")
 		fx.estouro(p, Color(0.5, 0.9, 1.4), 18, 600, 20)
@@ -665,7 +734,7 @@ func _ev_dmg(e: Dictionary) -> void:
 			Sfx.play("slash", 1.0, 0.8)
 			fx.corte(p, cor, randf_range(-0.9, -0.4) if randf() < 0.5 else randf_range(0.4, 0.9), 460 + e.n * 30)
 		fx.tremer(0.18 + f * 0.5)
-		fx.soco(p.lerp(Vector2(540, 960), 0.4), 1.0 + 0.05 * f)
+		fx.soco(p.lerp(Mesa.meio(), 0.4), 1.0 + 0.05 * f)
 		fx.pausa(int(35 + f * 75))
 	elif e.bl == 0: fx.numero(p, "0", Color("c0c4d4"), 70)
 	if e.k == "golpe" and atacante:
@@ -674,8 +743,8 @@ func _ev_dmg(e: Dictionary) -> void:
 		await wait(0.09)
 		var i := r_f[a.lado] as int
 		var t := a.create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		t.tween_property(a, "position", FRENTE[a.lado], 0.4 / v())
-		t.tween_property(a, "scale", Vector2.ONE * E_FRENTE, 0.4 / v())
+		t.tween_property(a, "position", Mesa.v("frente")[a.lado], 0.4 / v())
+		t.tween_property(a, "scale", Vector2.ONE * Mesa.v("e_frente"), 0.4 / v())
 		t.tween_property(a, "rotation", 0.0, 0.3)
 		await t.finished
 		a.z_index = 3 if a.idx == i else 1
@@ -695,9 +764,9 @@ func _ev_enter(e: Dictionary) -> void:
 	# reorganiza o banco sem mexer no heroi que esta entrando
 	for i in 3:
 		var h: HeroView = hv[e.s][i]
-		if i != e.to and not h.morto: h.ir(pos_banco(e.s, i), E_BANCO, 0.4 / v())
+		if i != e.to and not h.morto: h.ir(pos_banco(e.s, i), Mesa.v("e_banco"), 0.4 / v())
 	var t := create_tween().set_parallel()
-	t.tween_property(novo, "position", FRENTE[e.s] + Vector2(0, -60), 0.24 / v()).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	t.tween_property(novo, "position", Mesa.v("frente")[e.s] + Vector2(0, -60), 0.24 / v()).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	t.tween_property(novo, "scale", Vector2.ONE * 1.35, 0.24 / v()).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	t.tween_property(novo, "rotation", 0.0, 0.2)
 	await t.finished
@@ -707,21 +776,21 @@ func _ev_enter(e: Dictionary) -> void:
 			fx.estouro(novo.position + Vector2(-62 + k * 62, -300), novo.cor, 14, 380, 22, 0)
 			await wait(0.07)
 	var q := create_tween().set_parallel()
-	q.tween_property(novo, "position", FRENTE[e.s], 0.09).set_ease(Tween.EASE_IN)
+	q.tween_property(novo, "position", Mesa.v("frente")[e.s], 0.09).set_ease(Tween.EASE_IN)
 	q.tween_property(novo, "scale", Vector2(1.1, 0.8), 0.09).set_ease(Tween.EASE_IN)
 	await q.finished
 	novo.set_frente(true); novo.set_carga(0)
 	novo.z_index = 3
 	if esc > 0: novo.set_escudo(esc)
-	novo.ir(FRENTE[e.s], E_FRENTE, 0.4)
+	novo.ir(Mesa.v("frente")[e.s], Mesa.v("e_frente"), 0.4)
 	novo.set_golpe(Data.HEROIS[novo.id].golpe)
 	Sfx.play("enter", 1.0 + e.c * 0.05)
 	fx.tremer(0.3 + 0.12 * e.c)
-	fx.onda(FRENTE[e.s])
-	fx.clarao(FRENTE[e.s], novo.cor, 1100, 0.45)
-	fx.estouro(FRENTE[e.s] + Vector2(0, 240), novo.cor, 40, 700, 24, 300, 0.7)
-	fx.numero(FRENTE[e.s] + Vector2(0, -330 if e.s == 0 else 330), "%s ENTRA!" % Data.HEROIS[novo.id].nome.to_upper(), Color("ffe2a0"), 62)
-	origem = FRENTE[e.s]
+	fx.onda(Mesa.v("frente")[e.s])
+	fx.clarao(Mesa.v("frente")[e.s], novo.cor, 1100, 0.45)
+	fx.estouro(Mesa.v("frente")[e.s] + Vector2(0, 240), novo.cor, 40, 700, 24, 300, 0.7)
+	fx.numero(Mesa.v("frente")[e.s] + Vector2(0, Mesa.v("entra_txt")[e.s]), "%s ENTRA!" % Data.HEROIS[novo.id].nome.to_upper(), Color("ffe2a0"), 62)
+	origem = Mesa.v("frente")[e.s]
 	await wait(0.36)
 
 func r_esc(h: HeroView) -> int:
@@ -749,14 +818,14 @@ func _ev_mao(e: Dictionary) -> void:
 	if e.t == "steal":
 		if e.s == 0:
 			_mao_ini(maxi(0, mao_ini.size() - 1))
-			_nova_carta(e.u, e.c, Vector2(800, 100))
+			_nova_carta(e.u, e.c, Mesa.v("mao_ini"))
 			toast("Roubou %s" % Data.CARTAS[e.c].nome)
 		else:
-			await _perde(e.u, Vector2(800, 100))
+			await _perde(e.u, Mesa.v("mao_ini"))
 			_mao_ini(mao_ini.size() + 1)
 			toast("Roubaram %s" % Data.CARTAS[e.c].nome)
 	elif e.s == 0:
-		await _perde(e.u, Vector2(-200, 1500))
+		await _perde(e.u, Mesa.v("perdida"))
 		toast("Você perdeu %s" % Data.CARTAS[e.c].nome)
 	else:
 		_mao_ini(maxi(0, mao_ini.size() - 1))
@@ -778,14 +847,14 @@ func _perde(u: int, para: Vector2) -> void:
 # ---------------- mensagens ----------------
 func faixa(txt: String, cor: Color, segura: float) -> void:
 	var n := Node2D.new()
-	n.position = Vector2(540, 800); n.z_index = 45
+	n.position = Mesa.v("centro"); n.z_index = 45
 	palco.add_child(n)
 	var b := ColorRect.new()
 	b.color = Color(0.02, 0.02, 0.06, 0.86)
-	n.add_child(UI.caixa(b, Rect2(-700, -80, 1400, 160)))
+	n.add_child(UI.caixa(b, Rect2(-Mesa.tam().x * 0.65, -80, Mesa.tam().x * 1.3, 160)))
 	for y in [-84, 80]:
 		var l := ColorRect.new(); l.color = Color(cor.r * 1.8, cor.g * 1.8, cor.b * 1.8)
-		n.add_child(UI.caixa(l, Rect2(-700, y, 1400, 5)))
+		n.add_child(UI.caixa(l, Rect2(-Mesa.tam().x * 0.65, y, Mesa.tam().x * 1.3, 5)))
 	for c in n.get_children(): c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var t := UI.label(txt, 96, cor, UI.titulo(), 20)
 	n.add_child(UI.caixa(t, Rect2(-540, -80, 1080, 160)))
@@ -806,7 +875,7 @@ var fixa: Label
 func faixa_fixa(txt: String) -> void:
 	_tira_faixa()
 	fixa = UI.label(txt, 60, Color("ffd257"), UI.titulo(), 20)
-	palco.add_child(UI.caixa(fixa, Rect2(0, 850, 1080, 100)))
+	palco.add_child(UI.caixa(fixa, Mesa.v("fixa")))
 	fixa.z_index = 44
 	var w := fixa.create_tween().set_loops()
 	w.tween_property(fixa, "scale", Vector2.ONE * 1.06, 0.45).set_trans(Tween.TRANS_SINE)
@@ -818,10 +887,11 @@ func _tira_faixa() -> void:
 var ultimo_toast: Control
 func toast(txt: String, dur := 1.4) -> void:
 	if is_instance_valid(ultimo_toast): ultimo_toast.queue_free()
-	var p := UI.painel(Rect2(90, 772, 900, 76), Color(0.04, 0.05, 0.1, 0.95), Color("ffd257"))
+	var area: Rect2 = Mesa.v("toast")
+	var p := UI.painel(area, Color(0.04, 0.05, 0.1, 0.95), Color("ffd257"))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.z_index = 46
-	p.add_child(UI.caixa(UI.label(txt, 36, Color("fff0c0")), Rect2(0, 0, 900, 74)))
+	p.add_child(UI.caixa(UI.label(txt, 36, Color("fff0c0")), Rect2(0, 0, area.size.x, area.size.y - 2)))
 	palco.add_child(p)
 	ultimo_toast = p
 	_abre(p)
@@ -839,7 +909,7 @@ func _final() -> void:
 	Sfx.play("win" if ganhou else "lose")
 	if ganhou:
 		fx.confete([Color("ff5a5a"), Color("ffd257"), Color("5ae08a"), Color("5ab4ff"), Color("c07bff")])
-		fx.onda(CENTRO, 0.9)
+		fx.onda(Mesa.v("centro"), 0.9)
 	else:
 		create_tween().tween_property(palco, "modulate", Color(0.8, 0.8, 0.92), 0.8)
 	await faixa("VITÓRIA!" if ganhou else "DERROTA", Color("ffd257") if ganhou else Color("ff5a5a"), 1.5)

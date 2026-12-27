@@ -33,6 +33,7 @@ func _ready() -> void:
 	m = get_parent()
 	if OS.get_cmdline_user_args().has("--rapido"): Sfx.rapido = true
 	if OS.get_cmdline_user_args().has("--macaco"): await macaco(); return
+	if OS.get_cmdline_user_args().has("--aula-pausa"): await aula_pausa(); return
 	if OS.get_cmdline_user_args().has("--menus"): await menus(); return
 	m.titulo()
 	await seg(1.8); await foto("titulo")
@@ -53,8 +54,23 @@ func _ready() -> void:
 			if b.atacante and not fotos.has("golpe"): fotos.golpe = 1; await seg(0.36); await foto("golpe")
 			if b.carta_mesa and b.r.active == 1 and not fotos.has("inimigo"): fotos.inimigo = 1; await seg(0.3); await foto("carta_inimiga")
 			continue
-		if not fotos.has('simb'): fotos.simb = 1; b._simbolos(); await seg(0.5); await foto('simbolos'); b.fechar_modal(); await seg(0.2)
+		if not fotos.has('simb'): fotos.simb = 1; b._simbolos(); await seg(0.5); await foto('simbolos'); b.fechar_modal(); await seg(0.2); b._pausa(); await seg(0.5); await foto('pausa'); b.fechar_modal(); b.toast('Faltam gemas'); await seg(0.4); await foto('aviso')
 		var x := AI.choose(b.r, 1)
+		if jogadas == 3 and not fotos.has("gira") and OS.get_cmdline_user_args().has("--gira"):
+			fotos.gira = 1
+			var w := get_window().size
+			for k in 2:
+				get_window().size = Vector2i(w.y, w.x) if k == 0 else w
+				await seg(1.0); await foto("girado")
+				confere(Mesa.deitada == (get_window().size.x > get_window().size.y), "formato segue a janela")
+			b._pausa(); await seg(0.5); await foto("tela_auto")
+			for q in [1, 2, 0]:
+				await clica(b.modal.position + Vector2(610, 712)); await seg(1.0)
+				var quer: bool = q == 1 or q == 0 and w.x > w.y
+				confere(Sfx.tela == q and Mesa.deitada == quer and b.modal != null, "opcao de tela " + Telas.FORMATOS[q])
+				await foto("tela_" + Telas.FORMATOS[q].to_lower())
+			b.fechar_modal(); await seg(0.3)
+			continue
 		if x.a == "choose":
 			esc += 1
 			if not fotos.has("escolha"): fotos.escolha = 1; await seg(0.4); await foto("escolha")
@@ -62,23 +78,57 @@ func _ready() -> void:
 		elif x.a == "play":
 			jogadas += 1
 			var antes: int = b.r.s[0].hand.size()
-			await arrasta(b.mao[x.i].alvo + Vector2(-60 if b.mao.size() > 5 else 0, 0), Vector2(540, 1000), "arrastando" if jogadas == 1 else "")
+			await arrasta(b.mao[x.i].alvo + Vector2(-60 if b.mao.size() > 5 else 0, 0), Mesa.v("centro") + Vector2(0, 200), "arrastando" if jogadas == 1 else "")
 			if not b.ocupado and b.r.s[0].hand.size() == antes and not b.fim: print("AVISO: carta nao saiu ", b.mao.size())
 			if jogadas in [2, 4]: await seg(0.55); await foto("impacto")
 		elif x.a == "swap":
 			trocas += 1
 			if trocas == 1:
 				await clica(b.hv[0][x.i].position); await seg(0.4); await foto("detalhe")
-				await clica(Vector2(540, 1126)); await seg(0.55); await foto("entrada")
-			else: await arrasta(b.hv[0][x.i].position, Battle.FRENTE[0], "trocando" if trocas == 2 else "")
+				if b.modal: await clica(b.modal.position + Vector2(490, 566)); await seg(0.55); await foto("entrada")
+			else: await arrasta(b.hv[0][x.i].position, Mesa.v("frente")[0], "trocando" if trocas == 2 else "")
 		else:
 			if not fotos.has("mao"): fotos.mao = 1; await mouse(b.mao[0].alvo if b.mao.size() else Vector2.ZERO, 0); await seg(0.4); await foto("mao")
-			await clica(Vector2(870, 1476))
+			await clica(Mesa.v("atacar").get_center())
 	await seg(1.4); await foto("fim")
 	await seg(2.5); await foto("resultado")
+	if OS.get_cmdline_user_args().has("--gira"):
+		var w := get_window().size
+		get_window().size = Vector2i(w.y, w.x); await seg(1.5); await foto("resultado_girado")
 	print("luta terminou: ", b.fim, " | vencedor ", b.r.winner, " | cartas ", jogadas, " trocas ", trocas, " escolhas ", esc, " | fps ", Engine.get_frames_per_second())
-	await clica(Vector2(540, 1355)); await seg(1.0)
+	await clica(Mesa.v("res_bt")[0].get_center()); await seg(1.0)
 	print("botao do resultado abriu nova luta: ", m.tela is Battle and m.tela != b)
+	get_tree().quit()
+
+## A aula espera a pausa fechar, e some enquanto a pausa estiver por cima dela.
+func aula_pausa() -> void:
+	m.time = Data.ORDEM.slice(0, 3); m.luta()
+	for k in 60:
+		await seg(0.05)
+		if m.tela is Battle and m.tela.guia: break
+	if not m.tela is Battle: print("ERRO: luta nao abriu"); get_tree().quit(1); return
+	var b = m.tela
+	var g = b.guia
+	b._pausa()
+	confere(b.modal != null and b.ocupado and not g.mostrando, "pausa aberta antes da vez do jogador")
+	var t0 := Time.get_ticks_msec()
+	while b.ocupado and Time.get_ticks_msec() - t0 < 40000: await seg(0.1)
+	await seg(1.0); await foto("pausa_sem_aula")
+	confere(not b.ocupado and b.modal != null and not g.mostrando, "aula espera a pausa")
+	var bt: Vector2 = b.modal.position + Vector2(250, 50)
+	await clica(bt + Mesa.v("menu_bt")[1]); await seg(0.6); await foto("simbolos_sem_aula")
+	confere(b.modal != null and b.modal.has_meta("simbolos") and not g.mostrando, "aula espera os simbolos")
+	await clica(b.modal.position + Vector2(200, 40)); await seg(1.0); await foto("aula_depois")
+	confere(b.modal == null and g.mostrando and g.capa.visible, "aula aparece ao fechar")
+	b._pausa(); await seg(0.5); await foto("pausa_sobre_aula")
+	confere(g.mostrando and not g.capa.visible, "aula some com a pausa por cima")
+	var w := get_window().size
+	get_window().size = Vector2i(w.y, w.x); await seg(1.0); await foto("girou")
+	confere(b.menu_aberto() and not g.capa.visible, "continua escondida ao girar")
+	await clica(b.modal.position + Vector2(250, 50) + Mesa.v("menu_bt")[0]); await seg(0.8); await foto("aula_voltou")
+	confere(b.modal == null and g.capa.visible and g.mostrando and g.aula.id == "objetivo", "mesma aula volta")
+	await clica(g.bt_ok.get_global_rect().get_center()); await seg(1.5)
+	confere(Guia.vistos.has("objetivo") and g.aula.get("id", "") == "frente", "aula seguinte abre")
 	get_tree().quit()
 
 ## Menus: titulo, colecao (rolar, filtrar, ampliar) e escolha do time.
@@ -86,6 +136,7 @@ func confere(certo: bool, o_que: String) -> void:
 	print("ok: " if certo else "ERRO: ", o_que)
 func menus() -> void:
 	m.titulo(); await seg(1.8); await foto("titulo")
+	m._opcoes(m.tela); await seg(0.4); await foto("opcoes"); await clica(Vector2(540, 1343)); await seg(0.3)
 	await clica(Vector2(540, 1586)); await seg(0.9); await foto("como_jogar")
 	await clica(Vector2(320, 619)); await seg(0.9); await foto("como_detalhe")
 	await clica(Vector2(780, 1495)); await seg(0.6); await foto("como_proximo")
@@ -143,10 +194,16 @@ func macaco() -> void:
 		var b = m.tela
 		if not is_instance_valid(b): await seg(0.1); continue
 		acoes += 1
-		var p := Vector2(randf_range(20, 1060), randf_range(200, 1900))
-		if randf() < 0.55: await arrasta(Vector2(randf_range(100, 980), randf_range(1600, 1880)), p)
-		elif randf() < 0.4: await arrasta(Vector2([158, 922].pick_random(), 1146), Vector2(540, 1085))
-		elif randf() < 0.3: await clica(Vector2(870, 1476))
+		if OS.get_cmdline_user_args().has("--gira") and randf() < 0.08:
+			var w := get_window().size
+			get_window().size = Vector2i(w.y, w.x)
+			await seg(0.2)
+			if not is_instance_valid(b): continue
+		var p := Vector2(randf_range(20, Mesa.tam().x - 20), randf_range(Mesa.tam().y * 0.1, Mesa.tam().y - 20))
+		var rm: Rect2 = Mesa.v("r_mao")
+		if randf() < 0.55: await arrasta(rm.position + rm.size * Vector2(randf(), randf_range(0.2, 0.9)), p)
+		elif randf() < 0.4: await arrasta(Mesa.v("banco")[0].pick_random(), Mesa.v("frente")[0])
+		elif randf() < 0.3: await clica(Mesa.v("atacar").get_center())
 		else: await clica(p)
 		if is_instance_valid(b) and b is Battle:
 			for c in b.mao:

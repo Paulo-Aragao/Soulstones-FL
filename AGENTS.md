@@ -3,7 +3,7 @@
 Leia antes de mexer no projeto. As regras e intenções do jogo estão em [docs/GDD.md](docs/GDD.md). **Pedido para colocar ou trocar arte: siga [docs/ARTES.md](docs/ARTES.md).**
 
 ## Resumo
-Jogo de cartas 1x1 contra o computador, em **Godot 4.8 / GDScript**, tela vertical 1080x1920. Um herói na frente, dois atrás juntando carga, e trocar na hora certa é o centro do jogo.
+Jogo de cartas 1x1 contra o computador, em **Godot 4.8 / GDScript**, tela em pé 1080x1920 e, só no duelo por enquanto, deitada 1920x1080 (ver [Duas telas](#duas-telas-em-pé-e-deitada)). Um herói na frente, dois atrás juntando carga, e trocar na hora certa é o centro do jogo.
 
 - **Autor:** uma pessoa, sozinha, que escreve em português do Brasil. Fale simples, sem jargão, com exemplos.
 - **Idioma:** textos do jogo em português com acento. Código e comentários em português **sem** acento.
@@ -15,6 +15,7 @@ Jogo de cartas 1x1 contra o computador, em **Godot 4.8 / GDScript**, tela vertic
 | `scripts/data.gd` (`Data`) | Todos os números e textos de heróis, cartas, rivais e ícones | nada |
 | `scripts/rules.gd` (`Rules`) | Regras puras. Sem nada visual | `Data` |
 | `scripts/ai.gd` (`AI`) | Escolhe jogadas simulando cópias das regras | `Rules`, `Data` |
+| `scripts/mesa.gd` (`Mesa`) | Formato da tela em uso e posições do duelo, uma tabela para cada formato | nada |
 | `scripts/battle.gd` (`Battle`) | Tela do duelo: entrada do jogador e animação dos eventos | todos |
 | `scripts/hero_view.gd` (`HeroView`) | Desenho de um herói, 400x560, centro na origem | `UI`, `Data` |
 | `scripts/arte_heroi.gd` (`ArteHeroi`) | Monta a imagem da carta do herói a partir de `assets/herois/herois.json` | `UI`, `Data` |
@@ -31,6 +32,46 @@ Jogo de cartas 1x1 contra o computador, em **Godot 4.8 / GDScript**, tela vertic
 | `shaders/` | `hero_px` (clarão, queima, contornos, escudo), `efeito_px` (explosão e corte), `fundo`, `post` (tela inteira), `guia` (escurece a tela e abre buracos nos alvos da aula) | |
 
 **Regra de ouro: `data`, `rules` e `ai` nunca conhecem a tela.** É isso que permite testar sem janela e simular centenas de partidas.
+
+## Duas telas: em pé e deitada
+O jogo tem dois formatos, e **toda mudança visual vale para os dois**:
+
+| Formato | Base | Onde |
+|---|---|---|
+| **Em pé** (portrait, 9:16) | 1080x1920 | Celular |
+| **Deitada** (landscape, 16:9) | 1920x1080 | Computador |
+
+**Situação:** o **duelo** (com pausa, símbolos, aulas e resultado) existe nos dois formatos. O deitado está em teste e **o autor ainda não aprovou**. Título, time, Coleção e Como jogar só existem em pé: em janela larga, ficam no meio com faixas pretas. Não crie menu novo que só funcione em pé.
+
+### Como funciona
+- `Mesa.deitada` diz o formato em uso. `Mesa.v("chave")` devolve a posição do duelo nesse formato. Posição nova entra em `EM_PE` **e** em `DEITADA`.
+- `main.gd` escolhe pelo tamanho da janela (mais larga que alta = deitada) e confere a cada quadro. Se a janela muda no meio de uma jogada, espera a animação acabar e chama `Battle.girar()`, que refaz o painel e leva heróis e cartas ao lugar novo. Nó novo no painel precisa ser recriado ali.
+- **O jogador pode fixar o formato** em Opções ou na pausa: "Tela do duelo" (`Sfx.tela`: 0 automático, 1 paisagem, 2 retrato). Vale antes de qualquer regra automática (`main._formato_de`). Só muda o duelo; os menus seguem em pé.
+- **No automático, na web em computador, o duelo é sempre deitado**, mesmo com a janela alta (`main._navegador_de_pc()`). Celular e tablet seguem o jeito de segurar. Pedido do autor.
+- Deitada, a arte do rival é espelhada (`HeroView.espelhar`), para os times se olharem. Em pé, não.
+- `Mesa.rumo(lado)` é a direção do ataque: para cima em pé, para o lado deitada.
+- Os cenários largos (`bg1_l`, `bg2_l`, `bg3_l`) saem de `tools/molduras.py`, com as mesmas imagens, e ficam fora do Git como o resto de `assets/pixel/`.
+- Quando os menus ganharem a versão deitada, tire a condição `t is Battle` de `main._formato_de()`.
+
+### Antes de criar uma feature
+Responda para os dois formatos. Se faltar resposta em um deles, a ideia ainda não está pronta:
+1. **Onde fica?** Diga o lugar em pé e o lugar deitada. Encolher a tela em pé para caber na deitada não vale.
+2. **Cabe?** Deitada há 1080 de altura, e não 1920. Janela alta precisa de outra arrumação, como duas colunas.
+3. **O que cobre?** Aviso, aula e janela não podem esconder o herói ou a carta de que falam.
+4. **Como se usa?** Funciona com dedo e com mouse. Passar o mouse por cima só pode ser um atalho: a mesma informação precisa aparecer com toque.
+5. **Dá para ler e tocar?** Confira texto e botões no tamanho real de um celular, não só na janela do computador.
+
+### Regras de código
+- Regras, números, textos e IA são **iguais** nos dois formatos. Nada de `if` de formato em `data`, `rules` ou `ai`.
+- Uma tela só, com duas arrumações. Não duplique `Battle`, `Escolha` ou `Colecao`.
+- Não espalhe posição nova no meio da lógica. Junte as posições no alto do arquivo, com nome, para cada formato ter a sua.
+- Efeito e animação partem da posição do herói, da carta ou do alvo, e não de "para cima" ou "540, 960". O rival pode não estar em cima.
+- Fundo, véu e shader cobrem a tela inteira nos dois formatos, sem supor 1080x1920.
+- Texto do jogo não cita um lado da tela ("os de cima", "arraste para cima") se isso só for verdade em um formato.
+- Aula nova: confira o destaque de `Guia._alvos()` e o lugar do cartão nos dois.
+
+### Pronto só quando
+Há fotos dos dois formatos, conferidas. Se um deles não foi feito ou testado, diga isso ao autor com clareza e anote em "Dívidas conhecidas".
 
 ## Como uma jogada acontece
 ```
@@ -134,6 +175,9 @@ Nos comandos, `$G` é `/c/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_co
 | Menus: coleção, time, sorteio | `bash tools/rodar.sh C:/pasta --menus` | 40 s |
 | Fúria em outra rodada | `bash tools/sim.sh 90 16 8` (vida, turno = (rodada - 1) x 2) | cerca de 1 min |
 | Cliques ao acaso | `bash tools/rodar.sh C:/pasta --macaco` | 1 min |
+| Os mesmos testes deitados | acrescente `--deitada` | igual |
+| Aula do tutorial com a pausa aberta | `bash tools/rodar.sh C:/pasta --aula-pausa` (apague antes a lista `guia` do `jogo.cfg`) | 30 s |
+| Mudar o formato no meio da luta | acrescente `--gira` à luta ou ao `--macaco` | igual |
 
 - **Imagem nova ou clone novo:** rode antes `$G --headless --path . --import`.
 - **Guarde o save antes dos testes com janela** e devolva depois. Eles gravam em `%APPDATA%\Godot\app_userdata\Soulstones - Linha de Frente\jogo.cfg`, o mesmo arquivo de quem joga. O jogo se chama só "Soulstones", mas a pasta manteve o nome antigo de propósito (`custom_user_dir_name` no `project.godot`), para ninguém perder o progresso.
@@ -189,7 +233,7 @@ $G --headless --path . --export-release "Web" build/web/index.html
 | Lucille sem mudança; Bonsilf com nerf na Entrada (descarta 1, com 3 cargas rouba 1) | Votação do autor; nerf pedido depois por ele |
 | Efeitos sonoros criados por código | Não havia sons no projeto. São provisórios |
 | Uma música só, `bgm.ogg`, no menu e no duelo | Escolha do autor. `Sfx.musica` só toca `.ogg` em Vorbis: Opus não abre no Godot. As antigas `music_menu` e `music_battle` foram removidas (estão no histórico do Git) |
-| Herói igual nos dois lados, sem espelhar | Pedido do autor |
+| Rival espelhado só no duelo deitado; em pé, igual nos dois lados | Pedidos do autor. Deitado, os times ficam frente a frente |
 | Tutorial em jogo, uma aula por mecânica | Texto antes do duelo era lido e esquecido. A aula chega quando a mecânica aparece, com o alvo destacado |
 
 **Efeitos de herói são decididos pelo autor.** Proponha opções e espere a escolha. Ajuste de número para equilibrar pode ser feito, desde que avisado.
@@ -209,11 +253,14 @@ $G --headless --path . --export-release "Web" build/web/index.html
 - `battle.gd` está grande, com mais de 800 linhas. Separar mão, painel e eventos é o primeiro corte sugerido.
 - O rival atual não é salvo, só o time e as opções.
 - Celular de verdade nunca foi testado.
+- Os menus não têm versão deitada. As posições deles estão escritas direto em `escolha.gd`, `colecao.gd`, `como_jogar.gd` e `main.gd`.
+- Na web, o duelo foi aberto e conferido em navegador de computador e em celular simulado. Falta um celular de verdade.
+- Telas mais compridas que 9:16 ou 16:9 mostram faixas pretas.
 - As aulas em jogo foram vistas só pelo robô de teste (`rodar.sh`, que clica em ENTENDI). Falta alguém que nunca jogou.
 
 ## Ao terminar uma mudança
 1. Testes de regra passando.
 2. Simulação, se mexeu em efeito ou número.
-3. Fotos conferidas, se mexeu na tela.
+3. Fotos conferidas **em pé e deitada**, se mexeu na tela (os menus, só em pé por enquanto).
 4. `docs/GDD.md` atualizado, se mudou regra, número ou conteúdo.
 5. Este arquivo atualizado, se mudou arquitetura ou decisão.

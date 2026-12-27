@@ -8,6 +8,7 @@ var vol := 0.8
 var vol_mus := 0.5
 var tremor := true
 var rapido := false
+var tela := 0      # formato do duelo: 0 automatico, 1 paisagem, 2 retrato
 var prox := 0
 
 func _ready() -> void:
@@ -18,11 +19,13 @@ func _ready() -> void:
 	if c.load("user://opcoes.cfg") == OK:
 		vol = c.get_value("o", "vol", vol); vol_mus = c.get_value("o", "mus", vol_mus)
 		tremor = c.get_value("o", "tremor", true); rapido = c.get_value("o", "rapido", false)
+		tela = clampi(int(c.get_value("o", "tela", 0)), 0, 2)
 
 func salvar() -> void:
 	var c := ConfigFile.new()
 	c.set_value("o", "vol", vol); c.set_value("o", "mus", vol_mus)
 	c.set_value("o", "tremor", tremor); c.set_value("o", "rapido", rapido)
+	c.set_value("o", "tela", tela)
 	c.save("user://opcoes.cfg")
 	if mus: mus.volume_db = linear_to_db(maxf(vol_mus, 0.0001))
 

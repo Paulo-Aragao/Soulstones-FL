@@ -30,11 +30,12 @@ static func arte(n: String) -> Texture2D:
 static func nitido(c: CanvasItem) -> void:
 	c.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
-static func fundo(n: String) -> Sprite2D:
+## Cenario do tamanho pedido. Deitado usa a versao larga ("bg1_l").
+static func fundo(n: String, tam := Mesa.TAM_PE) -> Sprite2D:
 	var s := Sprite2D.new()
-	s.texture = arte("bg/" + n)
+	s.texture = arte("bg/" + n + ("_l" if tam.x > tam.y else ""))
 	s.centered = false
-	s.scale = Vector2(1080, 1920) / s.texture.get_size()
+	s.scale = tam / s.texture.get_size()
 	nitido(s)
 	return s
 

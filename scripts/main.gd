@@ -6,6 +6,7 @@ var time: Array = ["lucille", "aiyra", "magnus"]
 var fase := 0
 var robo := false
 var shots := ""
+var refaz_resultado := Callable()     # monta de novo a tela de resultado quando o formato muda
 
 func _ready() -> void:
 	randomize()
@@ -33,11 +34,14 @@ func _ready() -> void:
 		if a == "--robo": robo = true
 		if a.begins_with("--shots="): shots = a.trim_prefix("--shots=")
 		if a.begins_with("--fase="): fase = int(a.trim_prefix("--fase="))
-	if shots == "" and DisplayServer.get_name() != "headless":
+	if OS.has_feature("web"): pass      # no navegador, quem manda no tamanho e a pagina
+	elif shots == "" and DisplayServer.get_name() != "headless":
 		var u := DisplayServer.screen_get_usable_rect()
 		var h := int(u.size.y * 0.93)
-		get_window().size = Vector2i(int(h * 0.5625), h)
+		var l := mini(int(h * 16.0 / 9.0), int(u.size.x * 0.96))      # no computador, abre deitada
+		get_window().size = Vector2i(l, int(l * 9.0 / 16.0))
 		get_window().position = u.position + (u.size - get_window().size) / 2
+	elif OS.get_cmdline_user_args().has("--deitada"): get_window().size = Vector2i(1280, 720)
 	ArteHeroi.adianta(self)
 	var c := ConfigFile.new()
 	if c.load("user://jogo.cfg") == OK:
@@ -48,6 +52,34 @@ func _ready() -> void:
 		add_child(load("res://tools/robo.gd").new())
 	elif robo: luta()
 	else: intro()
+
+## Os menus ainda so existem em pe. O duelo segue o formato da janela.
+func _formato_de(t: Node) -> bool:
+	if not t is Battle: return false
+	if Sfx.tela > 0: return Sfx.tela == 1      # escolha do jogador nas opcoes
+	var w := get_window().size
+	return (w.x > w.y or _navegador_de_pc())
+
+## No navegador do computador o duelo e sempre deitado. Celular e tablet seguem o jeito de segurar.
+func _navegador_de_pc() -> bool:
+	return OS.has_feature("web") and not OS.has_feature("web_android") and not OS.has_feature("web_ios") and not DisplayServer.is_touchscreen_available()
+
+func _aplica_formato(d: bool) -> void:
+	Mesa.deitada = d
+	post_mat.set_shader_parameter("prop", Mesa.tam().x / Mesa.tam().y)
+	get_window().content_scale_size = Vector2i(Mesa.tam())
+
+## Confere a cada quadro: se a janela mudou no meio de uma jogada, espera a animacao acabar.
+func _process(_dt: float) -> void:
+	if trocando or not tela is Battle or _formato_de(tela) == Mesa.deitada: return
+	if tela.fim:
+		if refaz_resultado.is_valid():
+			_aplica_formato(not Mesa.deitada)
+			tela.girar()
+			refaz_resultado.call()
+	elif tela.pode_girar():
+		_aplica_formato(not Mesa.deitada)
+		tela.girar()
 
 ## Logo da empresa antes do menu. Toque pula.
 func intro() -> void:
@@ -97,6 +129,8 @@ func ir(nova: Node2D) -> bool:
 	post_mat.set_shader_parameter("perigo", 0.0)
 	if tela: tela.queue_free()
 	tela = nova
+	refaz_resultado = Callable()
+	_aplica_formato(_formato_de(nova))
 	add_child(tela)
 	create_tween().tween_method(func(x: float): post_mat.set_shader_parameter("escuro", x), 1.0, 0.0, 0.35)
 	trocando = false
@@ -136,17 +170,17 @@ func titulo() -> void:
 
 func _veu(n: Node2D) -> Control:
 	var v := ColorRect.new()
-	v.color = Color(0, 0, 0, 0.72); v.size = Vector2(1080, 1920); v.z_index = 70
+	v.color = Color(0, 0, 0, 0.72); v.size = Mesa.tam(); v.z_index = 70
 	n.add_child(v)
 	return v
 
 func _opcoes(n: Node2D) -> void:
 	var v := _veu(n)
-	var p := UI.painel(Rect2(140, 520, 800, 860), Color(0.05, 0.06, 0.12, 0.98))
+	var p := UI.painel(Rect2(140, 457, 800, 986), Color(0.05, 0.06, 0.12, 0.98))
 	v.add_child(p)
 	p.add_child(UI.caixa(UI.label("OPÇÕES", 60, Color("ffe2b0"), UI.titulo()), Rect2(0, 40, 800, 90)))
 	Telas.opcoes(p, 160)
-	p.add_child(UI.botao("FECHAR", Rect2(200, 710, 400, 100), Color("3fe08a"), v.queue_free))
+	p.add_child(UI.botao("FECHAR", Rect2(200, 836, 400, 100), Color("3fe08a"), v.queue_free))
 
 func escolha() -> void:
 	var n := _base("bg3", Color("4a90ff"), Color("b46bff"))
@@ -181,25 +215,35 @@ func luta() -> void:
 func resultado(venceu: bool, b: Battle) -> void:
 	if venceu: fase += 1
 	var campeao := fase >= Data.RIVAIS.size()
+	var v := [null]
+	refaz_resultado = func():
+		if v[0]: v[0].queue_free()
+		v[0] = _monta_resultado(b, venceu, campeao)
+	refaz_resultado.call()
+	if campeao: fase = 0
+
+func _monta_resultado(b: Battle, venceu: bool, campeao: bool) -> Control:
+	var larg := Mesa.tam().x
+	var bts: Array = Mesa.v("res_bt")
 	var v := _veu(b)
 	v.modulate.a = 0.0
 	v.create_tween().tween_property(v, "modulate:a", 1.0, 0.4)
 	var tt := "CAMPEÃO!" if campeao else ("VITÓRIA!" if venceu else "DERROTA")
-	v.add_child(UI.caixa(UI.label(tt, 120, Color("ffd257") if venceu else Color("ff6a5a"), UI.titulo(), 24), Rect2(0, 430, 1080, 170)))
+	v.add_child(UI.caixa(UI.label(tt, 120, Color("ffd257") if venceu else Color("ff6a5a"), UI.titulo(), 24), Rect2(0, Mesa.v("res_tit"), larg, 170)))
 	var sub := "Você venceu os três rivais" if campeao else ("Próximo rival: %s" % Data.RIVAIS[fase].nome if venceu else "Tente outra ordem ou outro time")
-	v.add_child(UI.caixa(UI.label(sub, 42), Rect2(0, 610, 1080, 70)))
+	v.add_child(UI.caixa(UI.label(sub, 42), Rect2(0, Mesa.v("res_sub"), larg, 70)))
 	for k in 3:
 		var h := HeroView.new(time[k], 0, k)
 		v.add_child(h)
 		h.set_frente(true); h.atk_ic.visible = false; h.l_atk.visible = false
 		h.set_hp(b.r.s[0].h[k][1])
 		if b.r.s[0].h[k][1] <= 0: h.mat.set_shader_parameter("cinza", 0.9)
-		h.position = Vector2(210 + k * 330, 950); h.scale = Vector2.ZERO
+		h.position = Mesa.v("res_heroi") + Vector2((k - 1) * Mesa.v("res_passo"), 0); h.scale = Vector2.ZERO
 		h.create_tween().tween_property(h, "scale", Vector2.ONE * 0.75, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.3 + k * 0.15)
 	if campeao:
-		fase = 0
-		v.add_child(UI.botao("JOGAR DE NOVO", Rect2(190, 1290, 700, 130), Color("ff8a3c"), escolha, 50))
+		v.add_child(UI.botao("JOGAR DE NOVO", bts[0], Color("ff8a3c"), escolha, 50))
 	else:
-		v.add_child(UI.botao("PRÓXIMO DUELO" if venceu else "REVANCHE", Rect2(190, 1290, 700, 130), Color("ff8a3c"), luta, 50))
-		v.add_child(UI.botao("MUDAR O TIME", Rect2(190, 1440, 700, 110), Color("6fc8ff"), escolha, 42))
-	v.add_child(UI.botao("MENU", Rect2(190, 1570, 700, 100), Color("b9a06a"), func(): fase = 0; titulo(), 38))
+		v.add_child(UI.botao("PRÓXIMO DUELO" if venceu else "REVANCHE", bts[0], Color("ff8a3c"), luta, 50))
+		v.add_child(UI.botao("MUDAR O TIME", bts[1], Color("6fc8ff"), escolha, 42))
+	v.add_child(UI.botao("MENU", bts[2], Color("b9a06a"), func(): fase = 0; titulo(), 38))
+	return v

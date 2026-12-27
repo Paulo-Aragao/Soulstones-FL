@@ -5,8 +5,9 @@ uniform float perigo = 0.0;
 uniform float escuro = 0.0;
 uniform vec2 onda_c = vec2(0.5);
 uniform float onda = 1.0;
+uniform float prop = 0.5625;   // largura / altura da tela
 void fragment(){
-	vec2 uv=SCREEN_UV; vec2 a=vec2(0.5625,1.0);
+	vec2 uv=SCREEN_UV; vec2 a=vec2(prop,1.0);
 	vec2 d=(uv-onda_c)*a; float l=length(d);
 	float w=smoothstep(0.07,0.0,abs(l-onda*0.9))*(1.0-onda);
 	uv-=normalize(d+0.0001)/a*w*0.03;

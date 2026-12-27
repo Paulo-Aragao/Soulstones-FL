@@ -18,7 +18,7 @@ Os números oficiais estão em `scripts/data.gd`. Se este texto e o código disc
 | Gênero | Jogo de cartas tático, duelo 1 contra 1 em turnos |
 | Jogadores | 1, contra o computador |
 | Plataformas | Windows e navegador |
-| Tela | Vertical (1080 x 1920), pensada para celular |
+| Tela | Vertical (1080 x 1920), pensada para celular. O duelo também tem versão horizontal (1920 x 1080), para computador, em teste. Ver seção 9 |
 | Duração | Cerca de 7 rodadas por duelo |
 | Conteúdo | 12 heróis (2 por reino), 38 cartas, 3 rivais |
 | Inspirações | Pokémon TCG Pocket (herói em destaque e banco) e Genshin Impact TCG (trocar quem está ativo) |
@@ -258,7 +258,28 @@ Não há mais texto antes da primeira partida. Cada mecânica ganha uma **aula**
 - PULAR TUTORIAL, no cartão, desliga todas as aulas.
 - COMO JOGAR, no menu, reúne os 16 assuntos com VISTO ou NOVO, para reler quando quiser. REFAZER O TUTORIAL devolve todas as aulas para a próxima partida.
 
+### Dois formatos de tela
+O jogo é pensado para dois formatos: **em pé** (9:16), no celular, e **deitado** (16:9), no computador. **O duelo existe nos dois; o deitado ainda está em teste, à espera de aprovação.** Os menus só existem em pé. O formato segue a janela: mais larga que alta, o duelo fica deitado. No navegador do computador, é sempre deitado. O jogador pode fixar o formato em "Tela do duelo" (Auto, Paisagem ou Retrato), nas Opções ou na pausa.
+
+Toda feature nova deve ser desenhada para os dois desde a ideia:
+- **O jogo é o mesmo.** Regras, cartas, números e informações não mudam. Só mudam o lugar e o tamanho das coisas.
+- **Cada formato tem o seu desenho.** O deitado aproveita a largura, em vez de mostrar a tela em pé no meio de duas faixas vazias.
+- **Nada some.** O que aparece em um formato também aparece no outro, no máximo a um toque de distância.
+- **Dedo e mouse fazem tudo.** Passar o mouse por cima pode adiantar uma informação, mas nunca ser o único jeito de ver.
+- **A troca continua a estrela.** Nos dois, dá para ver ao mesmo tempo quem está na frente, quem está atrás e as cargas.
+
+Ao propor uma feature, responda:
+
+| Pergunta | Em pé | Deitado |
+|---|---|---|
+| Onde fica na tela? | | |
+| O que ela cobre enquanto aparece? | | |
+| Como se usa com o dedo? E com o mouse? | | |
+| O texto continua legível? | | |
+
 ### Organização do duelo
+Formato em pé:
+
 | Área | O que tem |
 |---|---|
 | Topo | Pausa, nome do rival, gemas e mão do inimigo |
@@ -266,6 +287,16 @@ Não há mais texto antes da primeira partida. Cada mecânica ganha uma **aula**
 | Metade de baixo | Seu time, espelhado |
 | Abaixo do time | Suas gemas e o botão ATACAR |
 | Base | Sua mão em leque |
+
+Formato deitado:
+
+| Área | O que tem |
+|---|---|
+| Lado esquerdo | Seu time: banco na ponta, frente perto do centro |
+| Lado direito | Time inimigo, espelhado, com os heróis virados para os seus |
+| Centro | Carta jogada e avisos |
+| Topo | Pausa, mão, gemas e nome do rival |
+| Base | Suas gemas, sua mão em leque e o botão ATACAR |
 
 ### Controles
 | Ação | Gesto |
@@ -309,7 +340,7 @@ Não há mais texto antes da primeira partida. Cada mecânica ganha uma **aula**
 | Escudo | Um escudo grande surge no meio da carta e vai para cima da vida; o contorno azul sobe em volta |
 | Vitória | Confete e faixa |
 
-Tremor pode ser desligado, e há um modo de animações rápidas. Som e música têm volumes separados.
+Tremor pode ser desligado, e há um modo de animações rápidas. Som e música têm volumes separados. "Tela do duelo" fixa paisagem ou retrato.
 
 ---
 
@@ -396,6 +427,7 @@ O computador não é uma pessoa. Antes da mudança de efeitos, Nara vencia 52% n
 - Três rivais bastam para medir se o jogo prende?
 
 ### Pendências conhecidas
+- Aprovar o duelo deitado (16:9) e, depois, criar os menus deitados.
 - Jogar em celular de verdade: toque, tamanho do texto e fluidez.
 - Ouvir e refazer os sons.
 - Aprovar ou trocar as artes das 9 cartas novas e os cenários dos heróis.
@@ -436,6 +468,7 @@ O computador não é uma pessoa. Antes da mudança de efeitos, Nara vencia 52% n
 | Gael, Novak e Admora | Cada reino passou a ter 2 heróis: 12 heróis e 38 cartas. Todos os personagens agora são autorais. |
 | Rivais sem espelho e música | O desenho do herói aparece igual nos dois lados. Entrou a música de fundo escolhida pelo autor. |
 | Ajuste de Admora e Novak | Admora: golpe de 3 para 2. Novak: golpe de 2 para 3, e a Entrada tira 1 de vida em vez de 2. Escolha do autor, depois da simulação. |
+| Duelo deitado | O duelo ganhou a versão 16:9 para computador, com os times lado a lado e os rivais virados para o jogador. Publicado na web. |
 
 ### Ideias recusadas
 | Ideia | Por que não |

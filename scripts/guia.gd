@@ -6,7 +6,7 @@ extends Node
 
 const LICOES := [
 	{"id": "objetivo", "titulo": "Seu objetivo", "icones": [],
-		"texto": "Derrube os 3 heróis do rival para vencer. Os de cima são dele; os de baixo, são seus."},
+		"texto": "Derrube os 3 heróis do rival, do outro lado da mesa, para vencer. Os que ficam do lado das suas gemas são seus."},
 	{"id": "frente", "titulo": "Seu herói da frente", "icones": ["golpe"],
 		"texto": "Só o herói da frente luta. No fim do seu turno ele dá o golpe. Os dois de trás ajudam de fora, sem bater."},
 	{"id": "gemas", "titulo": "Gemas", "icones": ["gema"],
@@ -92,11 +92,12 @@ func preparar(batalha: Battle) -> void:
 	capa.layer = 7
 	add_child(capa)
 	veu = ColorRect.new()
-	veu.size = Vector2(1080, 1920)
+	veu.size = Mesa.tam()
 	veu.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mat = ShaderMaterial.new()
 	mat.shader = load("res://shaders/guia.gdshader")
 	veu.material = mat
+	mat.set_shader_parameter("tam", Mesa.tam())
 	veu.visible = false
 	capa.add_child(veu)
 	cartao = UI.painel(Rect2(70, 1000, 940, 500), Color(0.05, 0.06, 0.12, 0.97), Color("e8c77a"))
@@ -127,6 +128,7 @@ func preparar(batalha: Battle) -> void:
 	pilula.add_child(UI.caixa(l_pilula, Rect2(0, 0, 860, 78)))
 
 func _process(dt: float) -> void:
+	capa.visible = not b.menu_aberto()      # pausa aberta com a aula na tela: a aula some e volta depois
 	if not mostrando or aula.is_empty(): return
 	alvos = _alvos(aula.id)
 	var k := 1.0 - exp(-12.0 * dt)
@@ -149,8 +151,9 @@ func _process(dt: float) -> void:
 	mat.set_shader_parameter("quantos", n)
 
 ## Chamado pela batalha quando a vez volta ao jogador. Mostra a proxima aula pronta.
+## Com pausa, simbolos ou detalhe aberto ela espera: Battle chama de novo ao fechar.
 func checar() -> void:
-	if not ativo or mostrando: return
+	if not ativo or mostrando or b.modal: return
 	for l in LICOES:
 		if vistos.has(l.id): continue
 		if _pronta(l.id):
@@ -196,8 +199,7 @@ func _mostrar(id: String) -> void:
 	fechando = false
 	atuais = []
 	alvos = _alvos(id)
-	var centro := _centro(alvos)
-	var y := 1000.0 if centro.y < 960.0 else 110.0
+	var lugar := Mesa.lugar_aula(alvos, cartao.size)
 	var n := 0
 	for k in LICOES.size():
 		if LICOES[k].id == id: n = k + 1
@@ -218,13 +220,21 @@ func _mostrar(id: String) -> void:
 	cartao.visible = true
 	veu.modulate.a = 0.0
 	veu.create_tween().tween_property(veu, "modulate:a", 1.0, 0.35)
-	cartao.position = Vector2(70, y + 60)
+	cartao.position = lugar + Vector2(0, 60)
 	cartao.modulate.a = 0.0
 	var t := cartao.create_tween().set_parallel()
-	t.tween_property(cartao, "position:y", y, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(cartao, "position:y", lugar.y, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_property(cartao, "modulate:a", 1.0, 0.25)
 	l_txt.create_tween().tween_property(l_txt, "visible_ratio", 1.0, clampf(aula.texto.length() * 0.016, 0.5, 2.4))
 	Sfx.play("pick", 1.15)
+
+## A tela mudou de formato: a aula aberta vai para o lugar certo.
+func girar() -> void:
+	veu.size = Mesa.tam()
+	mat.set_shader_parameter("tam", Mesa.tam())
+	if not mostrando or aula.is_empty(): return
+	await get_tree().create_timer(0.35).timeout      # espera os herois chegarem
+	if mostrando and not aula.is_empty(): cartao.position = Mesa.lugar_aula(_alvos(aula.id), cartao.size)
 
 func _pulsa_pilula() -> void:
 	if tw_pilula: tw_pilula.kill()
@@ -317,8 +327,8 @@ func _alvos(id: String) -> Array:
 	match id:
 		"objetivo": a = _vivos(1)
 		"frente": a = [_heroi(0, b.r_f[0])]
-		"gemas": a = [Rect2(28, 1438, 420, 80)]
-		"carta": a = [Rect2(110, 1556, 860, 370)]
+		"gemas": a = [Mesa.v("r_gemas")]
+		"carta": a = [Mesa.v("r_mao")]
 		"ataque": a = [b.bt_fim.get_global_rect().grow(8.0), _heroi(0, b.r_f[0])]
 		"carga": a = _vivos(0, true)
 		"troca": a = _com_carga_atras() + [_heroi(0, b.r_f[0])]
@@ -329,7 +339,7 @@ func _alvos(id: String) -> Array:
 		"escudo": a = _da_marca("escudo")
 		"cura": a = _da_marca("cura")
 		"veneno": a = _da_marca("veneno")
-		"roubo": a = [Rect2(110, 1556, 860, 370)]
+		"roubo": a = [Mesa.v("r_mao")]
 		"furia": a = [_heroi(0, b.r_f[0]), _heroi(1, b.r_f[1])]
 	return a
 
@@ -356,9 +366,3 @@ func _com_carga_atras() -> Array:
 	for i in 3:
 		if i != b.r_f[0] and b.r.s[0].h[i][1] > 0 and b.r.s[0].h[i][2] >= 1: a.append(_heroi(0, i))
 	return a
-
-func _centro(rs: Array) -> Vector2:
-	if rs.is_empty(): return Vector2(540, 960)
-	var s := Vector2.ZERO
-	for r in rs: s += (r as Rect2).get_center()
-	return s / rs.size()
