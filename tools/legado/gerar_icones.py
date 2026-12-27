@@ -1,7 +1,7 @@
 # Desenha os icones de efeito (silhueta branca com contorno escuro; a cor vem do jogo).
 import math
 from PIL import Image, ImageDraw, ImageFilter
-import os; O=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','ui',''); N=512
+import os; O=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','assets','ui',''); N=512
 def novo(): m=Image.new('L',(N,N),0); return m,ImageDraw.Draw(m)
 def salva(n,m):
     b=m.filter(ImageFilter.MaxFilter(35)).filter(ImageFilter.GaussianBlur(3))

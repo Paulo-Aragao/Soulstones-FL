@@ -188,7 +188,7 @@ $G --headless --path . --export-release "Web" build/web/index.html
 | Golpes de Nara 3; Aiyra e Lira 2; Narakayí 2; Mugen e Estêvão 1 | Ajuste por simulação depois da votação dos efeitos |
 | Lucille sem mudança; Bonsilf com nerf na Entrada (descarta 1, com 3 cargas rouba 1) | Votação do autor; nerf pedido depois por ele |
 | Efeitos sonoros criados por código | Não havia sons no projeto. São provisórios |
-| Uma música só, `bgm.ogg`, no menu e no duelo | Escolha do autor. `Sfx.musica` só toca `.ogg` em Vorbis: Opus não abre no Godot. `music_menu.wav` e `music_battle.wav` são as antigas, sem uso e fora da exportação |
+| Uma música só, `bgm.ogg`, no menu e no duelo | Escolha do autor. `Sfx.musica` só toca `.ogg` em Vorbis: Opus não abre no Godot. As antigas `music_menu` e `music_battle` foram removidas (estão no histórico do Git) |
 | Herói igual nos dois lados, sem espelhar | Pedido do autor |
 | Tutorial em jogo, uma aula por mecânica | Texto antes do duelo era lido e esquecido. A aula chega quando a mecânica aparece, com o alvo destacado |
 
@@ -199,8 +199,8 @@ $G --headless --path . --export-release "Web" build/web/index.html
 - Commit e envio só quando o autor pedir. Confira o autor do commit: aqui se usa o e-mail anônimo do GitHub.
 - Artes das 9 cartas de Gael, Novak e Admora: provisórias, escolhidas por agent entre opções com licença anotada. O autor ainda não aprovou.
 - Artes das outras 29 cartas, escolhidas pelo autor: 24 do Fantasy RPG Icons Pack (CraftPix, compra confirmada pelo autor), 2 da CraftPix com licença OGA-BY 3.0 (exige crédito) e 3 geradas no ComfyUI (FLUX.2 klein, Apache 2.0). Lista em `arte_pixel/CREDITOS_CARTAS.md`, fora do Git. Não adicione outras sem saber a licença.
-- `tools/preparar_assets.py` só funciona no computador do autor: lê as artes originais fora deste repositório e nunca deve alterá-las.
-- `gerar_icones.py`, `gerar_sons.py` e `preparar_assets.py` **sobrescrevem** arquivos em `assets/`. `gerar_icones.py` e `preparar_assets.py` são do visual antigo: não rode, trazem de volta as artes e o logo velhos.
+- `tools/legado/preparar_assets.py` só funciona no computador do autor: lê as artes originais fora deste repositório e nunca deve alterá-las.
+- `gerar_icones.py`, `gerar_sons.py` e `preparar_assets.py` **sobrescrevem** arquivos em `assets/`. `gerar_icones.py` e `preparar_assets.py` são do visual antigo e estão em `tools/legado/`: não rode, trazem de volta as artes e o logo velhos.
 
 ## Dívidas conhecidas
 - O ícone `dreno` e sua linha em `SIMBOLOS` não são mais usados por nenhum efeito.
