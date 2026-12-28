@@ -11,6 +11,7 @@ const TOPO := 90                       # linha onde comeca o sprite com y = 0
 const PADRAO := {"sprite": "", "x": 0, "y": 0, "zoom": 75, "fundo": "", "fundo_x": 0, "fundo_y": 0, "fundo_zoom": 100}
 static var _conf := {}
 static var _pronto := {}               # id -> textura
+static var _soltas := {}               # id -> camadas separadas, para o efeito 3D
 static var _marca := ""
 static var _pecas := {}                # moldura e janela ja ampliadas
 
@@ -19,6 +20,40 @@ static func textura(id: String) -> Texture2D:
 	if not _pronto.has(id): _pronto[id] = ImageTexture.create_from_image(_compor(id))
 	return _pronto[id]
 
+## Cenario, personagem e moldura separados, no tamanho original (o shader amplia).
+## Os retangulos (x, y, largura, altura) sao em pontos, a partir do centro da carta. Mesma conta de _compor.
+static func camadas(id: String) -> Dictionary:
+	_confere()
+	if _soltas.has(id): return _soltas[id]
+	var c: Dictionary = PADRAO.merged(_conf.get(id, {}), true)
+	var re: String = Data.HEROIS[id].reino
+	var d := {"base": Data.REINOS[re].cor.lerp(Color("140e1e"), 0.6),
+		"moldura": _solta(UI.arte("heroes/moldura_" + re).get_image()), "janela": _solta(UI.arte("heroes/janela").get_image()),
+		"fundo": null, "fundo_r": Vector4(0, 0, 1, 1), "heroi": null, "heroi_r": Vector4(0, 0, 1, 1)}
+	var f := _imagem(c.fundo)
+	if f:
+		var t := Vector2(f.get_size()) * PASSO * maxf(c.fundo_zoom, 1.0) / 100.0
+		d.fundo = _solta(f)
+		d.fundo_r = Vector4(c.fundo_x - t.x / 2.0, c.fundo_y - t.y / 2.0, t.x, t.y)
+	var s := _imagem(c.sprite)
+	if s:
+		var e: float = PASSO * maxf(c.zoom, 1.0) / 100.0
+		var g := _contorno(s)
+		d.heroi = _solta(g)
+		d.heroi_r = Vector4(c.x - s.get_width() * e / 2.0 - e, TOPO - MEIO.y + c.y - e, g.get_width() * e, g.get_height() * e)
+	_soltas[id] = d
+	return d
+
+## Copia com a cor ja multiplicada pela transparencia: sem isso, a borda suave puxa cor de pixel invisivel.
+static func _solta(i: Image) -> ImageTexture:
+	i = i.duplicate()
+	if i.is_compressed(): i.decompress()
+	i.clear_mipmaps()
+	i.convert(Image.FORMAT_RGBA8)
+	i.premultiply_alpha()
+	i.generate_mipmaps()
+	return ImageTexture.create_from_image(i)
+
 ## Monta todas aos poucos durante o menu, para a escolha do time abrir sem travar no celular.
 static func adianta(no: Node) -> void:
 	for id in Data.ORDEM:
@@ -26,6 +61,7 @@ static func adianta(no: Node) -> void:
 			if not is_instance_valid(no) or not no.is_inside_tree(): return
 			await no.get_tree().process_frame
 		textura(id)
+		camadas(id)
 
 ## No computador do autor, percebe quando o JSON ou um desenho mudou: basta reabrir a tela.
 static func _confere() -> void:
@@ -35,7 +71,7 @@ static func _confere() -> void:
 		for id in _conf:
 			for c in ["sprite", "fundo"]: m += "," + str(FileAccess.get_modified_time(PASTA + str(_conf[id].get(c, ""))))
 	if m == _marca and _conf: return
-	_pronto.clear()
+	_pronto.clear(); _soltas.clear()
 	var j = JSON.parse_string(FileAccess.get_file_as_string(PASTA + "herois.json"))
 	if j is Dictionary: _conf = j
 	else: push_error("herois.json nao pode ser lido. Abra EDITAR_HEROIS.bat e salve de novo.")
@@ -78,6 +114,17 @@ static func _poe(o: Image, i: Image, esc: float, canto: Vector2) -> void:
 	if i.detect_alpha() == Image.ALPHA_NONE: o.blit_rect(r, tudo, Vector2i(p))   # opaca: copia direto, mais rapido
 	else: o.blend_rect(r, tudo, Vector2i(p))
 
+## Contorno escuro de 1 pixel, para o personagem saltar do cenario.
+static func _contorno(s: Image) -> Image:
+	var t := s.get_size()
+	var g := Image.create_empty(t.x + 2, t.y + 2, false, Image.FORMAT_RGBA8)
+	var tinta := Image.create_empty(t.x, t.y, false, Image.FORMAT_RGBA8)
+	tinta.fill(Color("100a18"))
+	for y in 3:
+		for x in 3: g.blend_rect_mask(tinta, s, Rect2i(Vector2i.ZERO, t), Vector2i(x, y))
+	g.blend_rect(s, Rect2i(Vector2i.ZERO, t), Vector2i.ONE)
+	return g
+
 static func _compor(id: String) -> Image:
 	var c: Dictionary = PADRAO.merged(_conf.get(id, {}), true)
 	var re: String = Data.HEROIS[id].reino
@@ -90,15 +137,7 @@ static func _compor(id: String) -> Image:
 	var s := _imagem(c.sprite)
 	if s:
 		var e: float = PASSO * maxf(c.zoom, 1.0) / 100.0
-		var t := s.get_size()
-		# contorno escuro de 1 pixel, para o personagem saltar do cenario
-		var g := Image.create_empty(t.x + 2, t.y + 2, false, Image.FORMAT_RGBA8)
-		var tinta := Image.create_empty(t.x, t.y, false, Image.FORMAT_RGBA8)
-		tinta.fill(Color("100a18"))
-		for y in 3:
-			for x in 3: g.blend_rect_mask(tinta, s, Rect2i(Vector2i.ZERO, t), Vector2i(x, y))
-		g.blend_rect(s, Rect2i(Vector2i.ZERO, t), Vector2i.ONE)
-		_poe(o, g, e, Vector2(MEIO.x + c.x - t.x * e / 2.0 - e, TOPO + c.y - e))
+		_poe(o, _contorno(s), e, Vector2(MEIO.x + c.x - s.get_width() * e / 2.0 - e, TOPO + c.y - e))
 	var r := Image.create_empty(TAM.x, TAM.y, false, Image.FORMAT_RGBA8)
 	r.blit_rect_mask(o, _peca("janela"), Rect2i(Vector2i.ZERO, TAM), Vector2i.ZERO)
 	r.blend_rect(_peca("moldura_" + re), Rect2i(Vector2i.ZERO, TAM), Vector2i.ZERO)

@@ -19,6 +19,7 @@ Jogo de cartas 1x1 contra o computador, em **Godot 4.8 / GDScript**, tela em pé
 | `scripts/battle.gd` (`Battle`) | Tela do duelo: entrada do jogador e animação dos eventos | todos |
 | `scripts/hero_view.gd` (`HeroView`) | Desenho de um herói, 400x560, centro na origem | `UI`, `Data` |
 | `scripts/arte_heroi.gd` (`ArteHeroi`) | Monta a imagem da carta do herói a partir de `assets/herois/herois.json` | `UI`, `Data` |
+| `scripts/pose_heroi.gd` (`PoseHeroi`) | Teste: anima o herói na carta (ataque, dor, vitória), um quadro por ação | `HeroView`, `ArteHeroi`, `Sfx` |
 | `scripts/card_view.gd` (`CardView`) | Desenho de uma carta, 280x392 | `UI`, `Data` |
 | `scripts/fx.gd` (`FX`) | Partículas, números, orbes, tremor, pausa no tempo | `UI`, `Sfx` |
 | `scripts/ui.gd` (`UI`) | Peças: `label`, `caixa`, `painel`, `botao`, `linha` (ícones), `sprite`, `glow` | `Sfx`, `Data` |
@@ -146,6 +147,7 @@ Sem isso a mecânica funciona, mas ninguém é avisado. Aula vista fica em `jogo
 - `UI.arte("cards/muro")` lê de `assets/pixel/`. Os ícones das cartas têm 16x16; a escolha de cada um está em `CARTAS`, em `pixel.py`.
 - Do autor, dentro do Git: `assets/ui/logo.png` (menu) e `assets/ui/s.png` (ícone do programa e verso das cartas).
 - Os 12 heróis são autorais. Provisórios: todos os cenários. Sprite, cenário, posição e zoom de cada um ficam em `assets/herois/herois.json`, editado por `EDITAR_HEROIS.bat` (`tools/editor_herois.py` e `tools/editor/index.html`). **Não mude valores que o autor ajustou.** Passo a passo: [docs/ARTES.md](docs/ARTES.md).
+- **Efeito 3D da carta de herói** (estilo `salta` em todas as telas, escolha do autor: o herói passa por cima da moldura até a faixa do nome, e a ponta das armas pode encostar na carta vizinha): `ArteHeroi.camadas()` entrega cenário, personagem e moldura separados, e `hero_px.gdshader` (`tri`) põe cada um em uma profundidade e gira a carta. Os estilos estão em `HeroView.ESTILOS`, o usado em `estilo_padrao` (`"reto"` desliga). Mouse, dedo, arrasto e golpe inclinam, com mola. Nome, vida e ícones ficam em `placa`, que acompanha. Com a carta reta, as camadas caem no mesmo lugar da imagem montada, que segue servindo de silhueta para escudo e contornos. Comparar: `LAB_3D.bat`; custo: `$G --path . -s tools/lab_3d.gd -- --medir`.
 - A conta que monta a carta existe duas vezes, no jogo (`ArteHeroi._compor`) e no editor (`compor`). Mudou uma, mude a outra.
 - Rodando pelo Godot, `ArteHeroi` lê os PNG direto da pasta e percebe mudanças. No jogo exportado, usa os importados. Montar uma carta leva uns 15 ms no computador; por isso `adianta()` monta todas aos poucos durante o menu.
 - `pixel.py` só cria provisório para herói sem arte: não mexe no que já existe. Para as cartas de uso, `arte_pixel/cartas/<id>.png` e `ATUALIZAR_ARTES.bat`.
@@ -161,6 +163,7 @@ Sem isso a mecânica funciona, mas ninguém é avisado. Aula vista fica em `jogo
 - As pernas ficam atrás do nome e da vida.
 - Cenários são CC0, com créditos em `arte_pixel/cenarios/CREDITOS.md`. A folha de cartas e os sprites da wiki não têm licença conferida.
 - Decisão do autor: **sprite parado**. Animação por poses e por movimento foi testada e descartada; basta a carta flutuar.
+- **Em teste, a pedido do autor (27/12/2026):** `PoseHeroi` traz um quadro por ação (`assets/herois/poses/`) e o movimento vem do código. Em repouso, o sprite continua parado. `PoseHeroi.ligado = false` desliga tudo. Ver sem jogar: `LAB_POSES.bat`. Se o autor não aprovar, apague o script, a pasta, o laboratório, as chamadas `pose.` em `battle.gd` e `hero_view.gd` e os uniforms `m_*` do shader.
 - Os provisórios vêm de `arte_pixel/herois_wiki/` (tabela `WIKI`). Sem o arquivo, entra um boneco desenhado por código.
 
 ## Testar
@@ -194,7 +197,7 @@ $G --headless --path . --export-release "Web" build/web/index.html
 ```
 - Precisa de `modelo_web/web_nothreads_release.zip`, que fica fora do Git. É o arquivo de mesmo nome dentro do pacote oficial de modelos de exportação do Godot 4.8.
 - **Sem threads** de propósito: o GitHub Pages não envia os cabeçalhos que a versão com threads exige.
-- `include_filter` precisa de `assets/herois/herois.json`. Sem ele, os heróis saem vazios só na web.
+- `include_filter` precisa de `assets/herois/herois.json` e de `assets/herois/poses/poses.json`. Sem o primeiro, os heróis saem vazios só na web; sem o segundo, as poses saem fora do lugar.
 - O jogo pronto vai para o ramo `gh-pages`, que contém só os arquivos de `build/web` e um `.nojekyll`. Enviar para lá **publica na hora**.
 - Na web o desenho usa o modo Compatibility, que mistura cores de outro jeito. `post` tem um trecho `#if CURRENT_RENDERER == RENDERER_COMPATIBILITY` que corrige isso. Confira os dois modos ao mexer em cor. Para ver o modo da web no computador: `$G --rendering-method gl_compatibility --path .`
 - Não meça velocidade em um painel de navegador escondido: ele limita os quadros e o resultado engana.
@@ -224,7 +227,7 @@ $G --headless --path . --export-release "Web" build/web/index.html
 | Trocar custa 1 gema, uma vez por turno | De graça, trocar sempre seria a melhor jogada |
 | Seleção em colunas por reino, 2 heróis cada | Pedido do autor: 12 heróis, todos prontos |
 | Zoom de 75% e JSON por herói, com editor web | O 100% ficou perto demais. O autor quer ajustar cada um sozinho |
-| Zoom de 62% em gael, novak, admora, nara, lira e mugen | Esses desenhos têm 134 pixels de altura, e não 110. Com 62%, as cabeças ficam do tamanho das outras |
+| Zoom de 75% também em gael, novak, admora, nara, lira e mugen | Foram redesenhados com cerca de 110 pixels de altura, no estilo dos 6 primeiros. Os desenhos antigos (134 pixels, zoom perto de 62%) e o `herois.json` deles ficam em `arte_pixel/antigos/antes_do_redesenho/`, fora do Git. Em `docs/Sprites/`, esses 6 ainda são os antigos |
 | Admora com golpe 2; Novak com golpe 3 e Entrada que tira 1 de vida | Escolha do autor: com os números iniciais (3, 2 e 2), venciam 70% e 25%. Hoje, 59% e 39% |
 | Raio para carga, hexágono para gema | Quando eram parecidos, confundiam |
 | Entradas quase sempre dependem da carga | Valor fixo alto tirava o sentido de esperar |

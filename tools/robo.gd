@@ -50,6 +50,9 @@ func _ready() -> void:
 			await seg(0.4); await clica(b.guia.bt_ok.get_global_rect().get_center()); await seg(0.3)
 			continue
 		if b.ocupado:
+			for l in b.hv: for h in l:      # uma foto de cada pose (PoseHeroi)
+				var q: String = h.pose.atual
+				if q != "" and not fotos.has(q): fotos[q] = 1; await seg(0.05); await foto("pose_" + q)
 			for k in ["TURNO", "x"]: pass
 			if b.atacante and not fotos.has("golpe"): fotos.golpe = 1; await seg(0.36); await foto("golpe")
 			if b.carta_mesa and b.r.active == 1 and not fotos.has("inimigo"): fotos.inimigo = 1; await seg(0.3); await foto("carta_inimiga")

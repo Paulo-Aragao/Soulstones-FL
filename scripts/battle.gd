@@ -66,6 +66,7 @@ func _ready() -> void:
 			h.position = Mesa.v("fora")[p]
 			hv[p].append(h)
 	_espelha()
+	PoseHeroi.adianta(self, time + rival.time)
 	palco.add_child(ui)
 	_hud()
 	if not robo:
@@ -683,6 +684,7 @@ func _ev_strike(e: Dictionary) -> void:
 	atacante = h
 	h.z_index = 25
 	var d := Mesa.rumo(e.s)
+	h.pose.preparar(0.24 / v())
 	var gira := d.x + d.y      # inclina para tras ao tomar impulso e para a frente ao bater
 	var t := create_tween().set_parallel()
 	t.tween_property(h, "position", Mesa.v("frente")[e.s] - d * 90, 0.24 / v()).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -691,6 +693,7 @@ func _ev_strike(e: Dictionary) -> void:
 	await t.finished
 	h.flash(0.5, 0.15)
 	await wait(0.06)
+	h.pose.golpe(0.42)
 	Sfx.play("whoosh", 1.2)
 	var a := create_tween().set_parallel()
 	a.tween_property(h, "position", Mesa.v("frente")[1 - e.s] - d * 270, 0.1).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_EXPO)
@@ -702,6 +705,9 @@ func _ev_dmg(e: Dictionary) -> void:
 	var h := _hero(e)
 	var p := h.position
 	var cor := Color("ff5a4a")
+	if e.k in ["carta", "magia"]:      # quem esta na frente faz o gesto e so depois o efeito sai
+		hv[1 - e.s][r_f[1 - e.s]].pose.ataque()
+		await wait(0.14)
 	if e.k == "carta":
 		cor = Data.cor(carta_mesa.id) if carta_mesa else cor
 		await fx.orbe(origem, p, cor, 0.2 / v(), 120, randf_range(-220, 220))
@@ -726,6 +732,7 @@ func _ev_dmg(e: Dictionary) -> void:
 		var f := clampf(e.n / 6.0, 0.25, 1.0)
 		h.set_hp(e.hp)
 		h.bater(0.5 + f * 0.8, dir)
+		h.pose.dor(f)
 		fx.numero(p + Vector2(0, -40), "-%d" % e.n, Color("fff2c8") if e.n < 5 else Color("ffb03a"), 84 + e.n * 9)
 		fx.estouro(p, cor, 16 + e.n * 6, 420 + e.n * 90, 26)
 		fx.clarao(p, cor, 420 + e.n * 70)
@@ -906,6 +913,8 @@ func _final() -> void:
 	var ganhou := r.winner == 0
 	post.set_shader_parameter("perigo", 0.0)
 	await wait(0.5)
+	for h in hv[r.winner]:      # quem sobrou comemora, um depois do outro
+		if not h.morto: create_tween().tween_callback(h.pose.vitoria).set_delay(0.12 * h.idx)
 	Sfx.play("win" if ganhou else "lose")
 	if ganhou:
 		fx.confete([Color("ff5a5a"), Color("ffd257"), Color("5ae08a"), Color("5ab4ff"), Color("c07bff")])
