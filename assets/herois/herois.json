@@ -5,10 +5,10 @@
 	"narakayi": {"sprite": "narakayi.png", "x": 11, "y": -52, "zoom": 74, "fundo": "narakayi_fundo.png", "fundo_x": 0, "fundo_y": 0, "fundo_zoom": 100},
 	"magnus": {"sprite": "magnus.png", "x": -2, "y": -4, "zoom": 66, "fundo": "magnus_fundo.png", "fundo_x": 0, "fundo_y": 0, "fundo_zoom": 100},
 	"bonsilf": {"sprite": "bonsilf.png", "x": -5, "y": 1, "zoom": 74, "fundo": "bonsilf_fundo.png", "fundo_x": 0, "fundo_y": 0, "fundo_zoom": 100},
-	"nara": {"sprite": "nara.png", "x": 12, "y": 0, "zoom": 62, "fundo": "nara_fundo.png", "fundo_x": 0, "fundo_y": 0, "fundo_zoom": 100},
-	"lira": {"sprite": "lira.png", "x": 0, "y": 0, "zoom": 64, "fundo": "lira_fundo.png", "fundo_x": 0, "fundo_y": 0, "fundo_zoom": 100},
-	"mugen": {"sprite": "mugen.png", "x": -16, "y": 9, "zoom": 60, "fundo": "mugen_fundo.png", "fundo_x": 0, "fundo_y": 0, "fundo_zoom": 100},
-	"gael": {"sprite": "gael.png", "x": 26, "y": 1, "zoom": 62, "fundo": "gael_fundo.png", "fundo_x": 0, "fundo_y": 0, "fundo_zoom": 100},
-	"novak": {"sprite": "novak.png", "x": 0, "y": 0, "zoom": 62, "fundo": "novak_fundo.png", "fundo_x": 0, "fundo_y": 0, "fundo_zoom": 100},
-	"admora": {"sprite": "admora.png", "x": 8, "y": 1, "zoom": 62, "fundo": "admora_fundo.png", "fundo_x": 0, "fundo_y": 0, "fundo_zoom": 100}
+	"nara": {"sprite": "nara.png", "x": -6, "y": 2, "zoom": 75, "fundo": "nara_fundo.png", "fundo_x": 0, "fundo_y": 0, "fundo_zoom": 100},
+	"lira": {"sprite": "lira.png", "x": -3, "y": 0, "zoom": 75, "fundo": "lira_fundo.png", "fundo_x": 0, "fundo_y": 0, "fundo_zoom": 100},
+	"mugen": {"sprite": "mugen.png", "x": -27, "y": 0, "zoom": 75, "fundo": "mugen_fundo.png", "fundo_x": 0, "fundo_y": 0, "fundo_zoom": 100},
+	"gael": {"sprite": "gael.png", "x": 14, "y": 0, "zoom": 75, "fundo": "gael_fundo.png", "fundo_x": 0, "fundo_y": 0, "fundo_zoom": 100},
+	"novak": {"sprite": "novak.png", "x": -1, "y": 4, "zoom": 75, "fundo": "novak_fundo.png", "fundo_x": 0, "fundo_y": 0, "fundo_zoom": 100},
+	"admora": {"sprite": "admora.png", "x": 4, "y": 0, "zoom": 75, "fundo": "admora_fundo.png", "fundo_x": 0, "fundo_y": 0, "fundo_zoom": 100}
 }
