@@ -6,6 +6,8 @@ var time: Array = ["lucille", "aiyra", "magnus"]
 var fase := 0
 var robo := false
 var shots := ""
+var pvp: Pvp = null
+var janela: Control = null      # resultado ou aviso por cima do duelo
 var refaz_resultado := Callable()     # monta de novo a tela de resultado quando o formato muda
 
 func _ready() -> void:
@@ -32,7 +34,9 @@ func _ready() -> void:
 	cl.add_child(cr)
 	for a in OS.get_cmdline_user_args():
 		if a == "--robo": robo = true
+		if a == "--robo-amigo": robo = true; robo_amigo = true
 		if a.begins_with("--shots="): shots = a.trim_prefix("--shots=")
+		if a.begins_with("--vida="): Data.VIDA = int(a.trim_prefix("--vida="))      # teste: luta curta
 		if a.begins_with("--fase="): fase = int(a.trim_prefix("--fase="))
 	if OS.has_feature("web"): pass      # no navegador, quem manda no tamanho e a pagina
 	elif shots == "" and DisplayServer.get_name() != "headless":
@@ -50,8 +54,14 @@ func _ready() -> void:
 		if t.size() == 3 and t.all(func(x): return Data.HEROIS.has(x)): time = t
 	if shots != "":
 		add_child(load("res://tools/robo.gd").new())
-	elif robo: luta()
-	else: intro()
+	elif robo and not robo_amigo: luta()
+	else:
+		var convite := CanalWeb.convite_do_link()
+		if convite == "": intro()
+		else:
+			await titulo()
+			amigo(convite)
+var robo_amigo := false      # teste: o computador joga por este lado no duelo com amigo
 
 ## Os menus ainda so existem em pe. O duelo segue o formato da janela.
 func _formato_de(t: Node) -> bool:
@@ -163,10 +173,11 @@ func titulo() -> void:
 	n.add_child(UI.sprite(load("res://assets/ui/logo.png"), 550, Vector2(540, 300)))
 	var web := OS.has_feature("web")
 	n.add_child(UI.botao("JOGAR", Rect2(240, 1250, 600, 140), Color("ff8a3c"), func(): escolha(), 64))
-	n.add_child(UI.botao("COLEÇÃO", Rect2(240, 1412, 600, 104), Color("b46bff"), func(): colecao(), 42))
-	n.add_child(UI.botao("COMO JOGAR", Rect2(240, 1534, 600, 104), Color("6fc8ff"), func(): ComoJogar.abrir(n), 42))
-	n.add_child(UI.botao("OPÇÕES", Rect2(240, 1656, 600 if web else 290, 104), Color("b9a06a"), func(): _opcoes(n), 38))
-	if not web: n.add_child(UI.botao("SAIR", Rect2(550, 1656, 290, 104), Color("b9a06a"), func(): get_tree().quit(), 38))
+	n.add_child(UI.botao("DUELO COM AMIGO", Rect2(240, 1412, 600, 104), Color("ff5a78"), func(): amigo(), 42))
+	n.add_child(UI.botao("COLEÇÃO", Rect2(240, 1530, 600, 104), Color("b46bff"), func(): colecao(), 42))
+	n.add_child(UI.botao("COMO JOGAR", Rect2(240, 1648, 600, 104), Color("6fc8ff"), func(): ComoJogar.abrir(n), 42))
+	n.add_child(UI.botao("OPÇÕES", Rect2(240, 1766, 600 if web else 290, 104), Color("b9a06a"), func(): _opcoes(n), 38))
+	if not web: n.add_child(UI.botao("SAIR", Rect2(550, 1766, 290, 104), Color("b9a06a"), func(): get_tree().quit(), 38))
 
 func _veu(n: Node2D) -> Control:
 	var v := ColorRect.new()
@@ -213,12 +224,12 @@ func luta() -> void:
 	ir(b)
 
 func resultado(venceu: bool, b: Battle) -> void:
-	if venceu: fase += 1
-	var campeao := fase >= Data.RIVAIS.size()
-	var v := [null]
+	if trocando: return      # saiu bem no fim da luta
+	if venceu and not b.pvp: fase += 1
+	var campeao := not b.pvp and fase >= Data.RIVAIS.size()
 	refaz_resultado = func():
-		if v[0]: v[0].queue_free()
-		v[0] = _monta_resultado(b, venceu, campeao)
+		if is_instance_valid(janela): janela.queue_free()
+		janela = _monta_resultado(b, venceu, campeao)
 	refaz_resultado.call()
 	if campeao: fase = 0
 
@@ -230,8 +241,10 @@ func _monta_resultado(b: Battle, venceu: bool, campeao: bool) -> Control:
 	v.create_tween().tween_property(v, "modulate:a", 1.0, 0.4)
 	var tt := "CAMPEÃO!" if campeao else ("VITÓRIA!" if venceu else "DERROTA")
 	v.add_child(UI.caixa(UI.label(tt, 120, Color("ffd257") if venceu else Color("ff6a5a"), UI.titulo(), 24), Rect2(0, Mesa.v("res_tit"), larg, 170)))
-	var sub := "Você venceu os três rivais" if campeao else ("Próximo rival: %s" % Data.RIVAIS[fase].nome if venceu else "Tente outra ordem ou outro time")
-	v.add_child(UI.caixa(UI.label(sub, 42), Rect2(0, Mesa.v("res_sub"), larg, 70)))
+	var sub := "Você venceu os três rivais" if campeao else ("Próximo rival: %s" % Data.RIVAIS[fase].nome if venceu and not b.pvp else "Tente outra ordem ou outro time")
+	if b.pvp: sub = _sub_amigo()
+	l_sub = UI.label(sub, 42)
+	v.add_child(UI.caixa(l_sub, Rect2(0, Mesa.v("res_sub"), larg, 70)))
 	for k in 3:
 		var h := HeroView.new(time[k], 0, k)
 		v.add_child(h)
@@ -240,6 +253,15 @@ func _monta_resultado(b: Battle, venceu: bool, campeao: bool) -> Control:
 		if b.r.s[0].h[k][1] <= 0: h.mat.set_shader_parameter("cinza", 0.9)
 		h.position = Mesa.v("res_heroi") + Vector2((k - 1) * Mesa.v("res_passo"), 0); h.scale = Vector2.ZERO
 		h.create_tween().tween_property(h, "scale", Vector2.ONE * 0.75, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.3 + k * 0.15)
+	if b.pvp:
+		if b.pvp.caido == "":
+			if b.pvp.meu.is_empty():
+				v.add_child(UI.botao("REVANCHE", bts[0], Color("ff8a3c"), func():
+					b.pvp.escolher(time)
+					if is_instance_valid(b) and refaz_resultado.is_valid(): refaz_resultado.call(), 50))
+				v.add_child(UI.botao("MUDAR O TIME", bts[1], Color("6fc8ff"), escolha_amigo, 42))
+		v.add_child(UI.botao("MENU", bts[2], Color("b9a06a"), sair_amigo, 38))
+		return v
 	if campeao:
 		v.add_child(UI.botao("JOGAR DE NOVO", bts[0], Color("ff8a3c"), escolha, 50))
 	else:
@@ -247,3 +269,101 @@ func _monta_resultado(b: Battle, venceu: bool, campeao: bool) -> Control:
 		v.add_child(UI.botao("MUDAR O TIME", bts[1], Color("6fc8ff"), escolha, 42))
 	v.add_child(UI.botao("MENU", bts[2], Color("b9a06a"), func(): fase = 0; titulo(), 38))
 	return v
+
+# ---------------- duelo com amigo ----------------
+const LINK := "https://paulo-aragao.github.io/Soulstones-FL/"
+var l_sub: Label
+
+func amigo(convite := "") -> void:
+	if pvp or trocando: return
+	if not CanalWeb.existe():
+		_recado("DUELO COM AMIGO", "Por enquanto este modo só funciona\nna versão do navegador", "ABRIR NO NAVEGADOR", func(): OS.shell_open(LINK))
+		return
+	var c := CanalWeb.new()
+	ligar_amigo(c)
+	c.cancelou.connect(func(): if pvp: pvp.encerrar(); pvp = null)
+	c.abrir(convite)
+
+func ligar_amigo(c: Canal) -> void:
+	pvp = Pvp.new(c)
+	add_child(pvp)
+	pvp.pronto.connect(escolha_amigo)
+	pvp.comecou.connect(_luta_amigo)
+	pvp.rival_escolheu.connect(_pinta_amigo)
+	pvp.caiu.connect(_caiu_amigo)
+
+func sair_amigo() -> void:
+	if pvp: pvp.encerrar(); pvp = null
+	titulo()
+
+## O rival pode mandar algo no meio de uma troca de tela, e ir() recusaria a tela nova.
+func _livre() -> void:
+	while trocando: await get_tree().process_frame
+
+func escolha_amigo() -> void:
+	var p := pvp
+	await _livre()
+	if p != pvp or not p: return
+	var n := _base("bg3", Color("4a90ff"), Color("ff5a78"))
+	var e := Escolha.new()
+	e.post = post_mat; e.aviso = "Duelo com amigo"
+	n.add_child(e)
+	if not await ir(n): return
+	e.voltar.connect(sair_amigo)
+	e.pronto.connect(func(t: Array):
+		time = t; salvar()
+		_recado("TIME PRONTO", "Esperando o rival escolher", "SAIR", sair_amigo)
+		p.escolher(t))
+	e.iniciar(time)
+	_pinta_amigo()
+	if p.caido != "": _caiu_amigo()
+
+func _sub_amigo() -> String:
+	if pvp.caido != "": return pvp.caido.replace("\n", " ")
+	if not pvp.meu.is_empty(): return "Esperando o rival"
+	return "O rival quer outro duelo!" if not pvp.dele.is_empty() else "Duelo com amigo"
+
+func _pinta_amigo() -> void:
+	if not pvp: return
+	if tela is Battle:
+		if tela.fim and is_instance_valid(l_sub): l_sub.text = _sub_amigo()
+	elif tela and tela.get_child_count() > 1 and tela.get_child(1) is Escolha and not pvp.dele.is_empty():
+		tela.get_child(1).l_aviso.text = "Duelo com amigo: o rival já escolheu"
+
+func _luta_amigo() -> void:
+	var p := pvp
+	await _livre()
+	if p != pvp or not p: return
+	var b := Battle.new()
+	b.pvp = p
+	b.rival = {"nome": "Rival", "time": p.times[1], "bg": "bg%d" % (p.semente % 3 + 1)}
+	b.time = p.times[0]
+	b.post = post_mat
+	b.robo = robo
+	b.sair.connect(sair_amigo)
+	b.acabou.connect(resultado.bind(b))
+	b.abandono.connect(func(): b.fim = true; _aviso_queda())
+	ir(b)
+
+func _caiu_amigo() -> void:
+	if trocando: return                    # quem abre a tela nova confere pvp.caido
+	if tela is Battle:
+		if tela.fim and refaz_resultado.is_valid(): refaz_resultado.call()
+		return                             # no meio da luta, o duelo termina a jogada e avisa por `abandono`
+	_aviso_queda()
+
+func _aviso_queda() -> void:
+	refaz_resultado = func(): _recado("FIM DO DUELO", pvp.caido, "MENU", sair_amigo)
+	refaz_resultado.call()
+
+## Janela com um texto e um botao, nos dois formatos. Fora do duelo com amigo ganha tambem VOLTAR.
+func _recado(tit: String, txt: String, bt: String, f: Callable) -> void:
+	if is_instance_valid(janela): janela.queue_free()
+	janela = _veu(tela)
+	var v := janela
+	var p := UI.painel(Rect2(Mesa.meio() - Vector2(450, 280), Vector2(900, 560)), Color(0.05, 0.06, 0.12, 0.98))
+	v.add_child(p)
+	p.add_child(UI.caixa(UI.label(tit, 60, Color("ffe2b0"), UI.titulo()), Rect2(0, 40, 900, 90)))
+	p.add_child(UI.caixa(UI.label(txt, 40), Rect2(30, 140, 840, 150)))
+	p.add_child(UI.botao(bt, Rect2(150, 310 if not pvp else 390, 600, 100), Color("ff8a3c") if not pvp else Color("b9a06a"), f, 42))
+	if not pvp: p.add_child(UI.botao("VOLTAR", Rect2(150, 430, 600, 90), Color("b9a06a"), v.queue_free, 38))

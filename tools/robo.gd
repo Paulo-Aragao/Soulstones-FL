@@ -140,12 +140,13 @@ func confere(certo: bool, o_que: String) -> void:
 func menus() -> void:
 	m.titulo(); await seg(1.8); await foto("titulo")
 	m._opcoes(m.tela); await seg(0.4); await foto("opcoes"); await clica(Vector2(540, 1343)); await seg(0.3)
-	await clica(Vector2(540, 1586)); await seg(0.9); await foto("como_jogar")
+	await clica(Vector2(540, 1464)); await seg(0.4); await foto("amigo"); confere(is_instance_valid(m.janela), "aviso do duelo com amigo"); await clica(Vector2(540, 1155)); await seg(0.4); confere(not is_instance_valid(m.janela), "fecha o aviso")
+	await clica(Vector2(540, 1700)); await seg(0.9); await foto("como_jogar")
 	await clica(Vector2(320, 619)); await seg(0.9); await foto("como_detalhe")
 	await clica(Vector2(780, 1495)); await seg(0.6); await foto("como_proximo")
 	await clica(Vector2(200, 322)); await seg(0.5)
 	await clica(Vector2(540, 1558)); await seg(0.5)
-	await clica(Vector2(540, 1464)); await seg(1.2); await foto("colecao")
+	await clica(Vector2(540, 1582)); await seg(1.2); await foto("colecao")
 	var c = m.tela.get_child(1)
 	confere(c is Colecao, "abre a colecao")
 	var ids := {}

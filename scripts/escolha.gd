@@ -19,6 +19,8 @@ var fx := FX.new()
 var post: ShaderMaterial
 var rival := {}
 var num := 1
+var aviso := ""        # no lugar de "Rival 1 de 3", no duelo com amigo
+var l_aviso: Label
 var info: Control
 var visto := ""
 var bt_lutar: Control
@@ -30,7 +32,8 @@ func _ready() -> void:
 	add_child(palco)
 	fx.palco = palco; fx.post = post
 	palco.add_child(UI.caixa(UI.label("MONTE SEU TIME", 58, Color("ffe2b0"), UI.titulo(), 16), Rect2(0, 18, 1080, 74)))
-	palco.add_child(UI.caixa(UI.label("Rival %d de 3: %s" % [num, rival.nome], 34, Color("ffb0a0")), Rect2(0, 88, 1080, 46)))
+	l_aviso = UI.label(aviso if aviso != "" else "Rival %d de 3: %s" % [num, rival.nome], 34, Color("ffb0a0"))
+	palco.add_child(UI.caixa(l_aviso, Rect2(0, 88, 1080, 46)))
 	for k in 3:
 		var t: Vector2 = HeroView.TAM * VAGA_E[k]
 		var m := UI.painel(Rect2(VAGA[k] - t / 2 - Vector2(12, 12), t + Vector2(24, 24)), Color(0.05, 0.06, 0.12, 0.7), Color(0.5, 0.52, 0.65))

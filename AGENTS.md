@@ -3,7 +3,7 @@
 Leia antes de mexer no projeto. As regras e intenções do jogo estão em [docs/GDD.md](docs/GDD.md). **Pedido para colocar ou trocar arte: siga [docs/ARTES.md](docs/ARTES.md).**
 
 ## Resumo
-Jogo de cartas 1x1 contra o computador, em **Godot 4.8 / GDScript**, tela em pé 1080x1920 e, só no duelo por enquanto, deitada 1920x1080 (ver [Duas telas](#duas-telas-em-pé-e-deitada)). Um herói na frente, dois atrás juntando carga, e trocar na hora certa é o centro do jogo.
+Jogo de cartas 1x1 contra o computador ou contra um amigo (só na web), em **Godot 4.8 / GDScript**, tela em pé 1080x1920 e, só no duelo por enquanto, deitada 1920x1080 (ver [Duas telas](#duas-telas-em-pé-e-deitada)). Um herói na frente, dois atrás juntando carga, e trocar na hora certa é o centro do jogo.
 
 - **Autor:** uma pessoa, sozinha, que escreve em português do Brasil. Fale simples, sem jargão, com exemplos.
 - **Idioma:** textos do jogo em português com acento. Código e comentários em português **sem** acento.
@@ -28,6 +28,9 @@ Jogo de cartas 1x1 contra o computador, em **Godot 4.8 / GDScript**, tela em pé
 | `scripts/como_jogar.gd` (`ComoJogar`) | Tela Como jogar: consulta das aulas | `UI`, `Guia` |
 | `scripts/escolha.gd` (`Escolha`) | Tela de montar o time: vagas, lista, sorteio, detalhes | `HeroView`, `CardView`, `FX`, `UI` |
 | `scripts/colecao.gd` (`Colecao`) | Lista de todas as cartas, com rolagem própria, filtro e ampliação | `HeroView`, `CardView`, `UI` |
+| `scripts/pvp.gd` (`Pvp`) | Duelo com amigo: times, semente, jogadas e conferência. Sem nada visual | `Rules`, `Data`, `Canal` |
+| `scripts/canal.gd` (`Canal`) | Fio entre os dois jogos. Esta versão, em memória, serve aos testes | nada |
+| `scripts/canal_web.gd` (`CanalWeb`) e `scripts/rede.js` | Conexão WebRTC entre navegadores e a janela de convite, em HTML | `Canal`, `UI` |
 | `scripts/main.gd` | Troca de telas, progresso e save | todos |
 | `scripts/sfx.gd` (`Sfx`, autoload) | Sons, música e opções | nada |
 | `shaders/` | `hero_px` (clarão, queima, contornos, escudo), `efeito_px` (explosão e corte), `fundo`, `post` (tela inteira), `guia` (escurece a tela e abre buracos nos alvos da aula) | |
@@ -110,6 +113,22 @@ O começo e o fim do turno são passos em `fila` (`veneno`, `comeca` / `golpe`, 
 
 `dmg.k` diz a origem: `carta golpe magia veneno espinho juramento si`. Veneno e `si` ignoram escudo e Estêvão.
 
+## Duelo com amigo (peer-to-peer)
+Só existe na versão web. Não há servidor do jogo: os navegadores se ligam direto por WebRTC.
+
+```
+convite (link com #SSC...) -> amigo abre -> resposta (texto SSR...) -> quem chamou cola -> conectado
+```
+- **Os dois jogos rodam as mesmas regras com a mesma semente.** Só as jogadas viajam. `Rules.setup()` monta a mesma mesa nos dois, e quem não é o anfitrião chama `espelhar()`: em cada aparelho, o lado 0 é o dono do aparelho.
+- **Nada de `randi()` nem de `if` por lado em `rules.gd`.** Todo sorteio de regra usa `rng`. Um sorteio a mais em um dos jogos separa as mesas.
+- Cada jogada leva `Rules.resumo()`, uma marca do estado. Se não bater, ou se a jogada não for permitida (`Rules.vale()`), o duelo para com aviso.
+- **Mexeu em `rules.gd` ou nas mensagens? Aumente `Pvp.VERSAO`.** Números e textos de `data.gd` já entram na conferência de versão.
+- A luta é o mesmo `Battle`, com `pvp` preenchido. `esperando` = parado até o rival jogar. Sem aulas, para o outro não ficar esperando.
+- Tudo o que chega é conferido antes do uso, em `Pvp._recebe()` e em `decodifica()`. Mantenha assim.
+- STUN público (Google e Cloudflare) só diz a cada navegador o próprio endereço. As jogadas não passam por ele. Convite e resposta contêm o endereço de internet de quem os criou.
+- **Não simplifique a repetição em `responde()`** (`rede.js`): sem ela, o convidado desiste 15 s depois de criar a resposta e a conexão falha entre redes diferentes. O número do endereço precisa mudar a cada volta, ou o navegador ignora. Medido no Chrome com um roteador simulado.
+- **Limites aceitos:** algumas redes (certos 4G, empresas) bloqueiam a ligação direta, e só um servidor de repasse (TURN) resolveria. A mão do rival está na memória do aparelho: quem souber mexer no navegador consegue ver. Não há limite de tempo por turno nem reconexão.
+
 ## Receitas
 
 ### Mudar um número
@@ -172,6 +191,7 @@ Nos comandos, `$G` é `/c/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_co
 | O quê | Comando | Tempo |
 |---|---|---|
 | Regras e poucas partidas | `$G --headless --path . -s tools/testes.gd -- 4` | segundos |
+| Duelo com amigo na web, jogando sozinho | exporte e troque `"args":[]` por `"args":["--","--robo-amigo","--vida=3"]` em uma cópia do `index.html`; abra em duas janelas | 1 min |
 | Equilíbrio, 8 processos | `bash tools/sim.sh 90` (720 partidas) | cerca de 1 min |
 | HP de herói caído | `$G --headless --path . -s tools/teste_queda.gd` | segundos |
 | Luta completa com mouse simulado e fotos | `bash tools/rodar.sh C:/pasta --rapido --fase=0` | 1 a 2 min |
@@ -197,7 +217,7 @@ $G --headless --path . --export-release "Web" build/web/index.html
 ```
 - Precisa de `modelo_web/web_nothreads_release.zip`, que fica fora do Git. É o arquivo de mesmo nome dentro do pacote oficial de modelos de exportação do Godot 4.8.
 - **Sem threads** de propósito: o GitHub Pages não envia os cabeçalhos que a versão com threads exige.
-- `include_filter` precisa de `assets/herois/herois.json` e de `assets/herois/poses/poses.json`. Sem o primeiro, os heróis saem vazios só na web; sem o segundo, as poses saem fora do lugar.
+- `include_filter` precisa de `assets/herois/herois.json`, de `assets/herois/poses/poses.json` e de `scripts/rede.js` (sem ele, o duelo com amigo não abre). Sem o primeiro, os heróis saem vazios só na web; sem o segundo, as poses saem fora do lugar.
 - O jogo pronto vai para o ramo `gh-pages`, que contém só os arquivos de `build/web` e um `.nojekyll`. Enviar para lá **publica na hora**.
 - Na web o desenho usa o modo Compatibility, que mistura cores de outro jeito. `post` tem um trecho `#if CURRENT_RENDERER == RENDERER_COMPATIBILITY` que corrige isso. Confira os dois modos ao mexer em cor. Para ver o modo da web no computador: `$G --rendering-method gl_compatibility --path .`
 - Não meça velocidade em um painel de navegador escondido: ele limita os quadros e o resultado engana.
@@ -254,6 +274,7 @@ $G --headless --path . --export-release "Web" build/web/index.html
 - As listas `en` têm um quinto valor (4 cargas) que sobrou de um efeito antigo. O máximo hoje é 3.
 - O comentário de `set_entrada` ainda fala do bônus antigo de Nara.
 - `battle.gd` está grande, com mais de 800 linhas. Separar mão, painel e eventos é o primeiro corte sugerido.
+- Duelo com amigo: testado só em Chrome, no mesmo computador. Faltam duas casas diferentes, celular de verdade, Safari e Firefox.
 - O rival atual não é salvo, só o time e as opções.
 - Celular de verdade nunca foi testado.
 - Os menus não têm versão deitada. As posições deles estão escritas direto em `escolha.gd`, `colecao.gd`, `como_jogar.gd` e `main.gd`.

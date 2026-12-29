@@ -10,7 +10,7 @@ func mao(r: Rules, ids: Array) -> void:
 	r.s[0].hand = []
 	for i in ids: r.uid += 1; r.s[0].hand.append([r.uid, i])
 func _init() -> void:
-	unit(); sim(); quit(1 if falhas > 0 else 0)
+	unit(); amigos(); sim(); quit(1 if falhas > 0 else 0)
 func unit() -> void:
 	var V := Data.VIDA
 	var r := novo(["estevao", "lucille", "magnus"], ["narakayi", "bonsilf", "mugen"])
@@ -143,6 +143,60 @@ func unit() -> void:
 			ok(k[tipo] == Data.entrada_v(id, c), "faixa de %s com %d cargas: mostra %d, faz %d" % [id, c, Data.entrada_v(id, c), k[tipo]])
 			if id == "gael": ok(k.escudo == int(Data.entrada_ic(id, c)[1][1]), "escudo de Gael com %d cargas" % c)
 	print("testes de regra: ", "OK" if falhas == 0 else "%d falhas" % falhas)
+## Duelo entre pessoas: dois jogos ligados por um canal em memoria.
+func liga() -> Array:
+	var ca := Canal.new(); var cb := Canal.new()
+	ca.par = cb; cb.par = ca
+	var a := Pvp.new(ca); var b := Pvp.new(cb)
+	while not a.ligado or not b.ligado:      # no jogo real o "oi" so chega com os dois abertos
+		a.sorteio = randi_range(1, 1 << 30); b.sorteio = randi_range(1, 1 << 30)
+		a._manda({"t": "oi", "v": Pvp.assinatura(), "n": a.sorteio}); b._manda({"t": "oi", "v": Pvp.assinatura(), "n": b.sorteio})
+	return [a, b]
+func amigos() -> void:
+	var antes := falhas
+	for k in 12:
+		var p := liga()
+		ok(p[0].anfitriao != p[1].anfitriao, "um anfitriao so")
+		for revanche in 2:
+			var ta: Array = Data.ORDEM.duplicate(); ta.shuffle(); var tb: Array = Data.ORDEM.duplicate(); tb.shuffle()
+			p[k % 2].escolher((ta if k % 2 == 0 else tb).slice(0, 3)); ok(p[0].times.is_empty() or revanche == 1, "espera os dois times")
+			p[1 - k % 2].escolher((tb if k % 2 == 0 else ta).slice(0, 3))
+			var r := [Rules.new(), Rules.new()]
+			for q in 2: p[q].montar(r[q]); r[q].start()
+			ok(r[0].s[0].h[0][0] == ta[0] and r[1].s[0].h[0][0] == tb[0], "cada um se ve do seu lado")
+			ok(r[0].active == 1 - r[1].active, "so um comeca")
+			ok(r[0].s[1].hand == r[1].s[0].hand, "mesma mao vista dos dois lados")
+			var g := 0
+			while r[0].winner < 0 and g < 600:
+				g += 1
+				var vez := 0 if (r[0].pending if r[0].pending >= 0 else r[0].active) == 0 else 1
+				var ac: Array = r[vez].actions()
+				var x: Dictionary = ac.pick_random()
+				ok(r[vez].vale(0, x) and not r[1 - vez].vale(0, x), "vez de um so")
+				r[vez].act(x); p[vez].enviar(x, r[vez])
+				if not p[1 - vez].aplicar(r[1 - vez]): ok(false, "mesas diferentes"); break
+				var ea: Array = r[0].take(); var eb: Array = r[1].take()
+				ok(ea.size() == eb.size() and (ea.is_empty() or not ea[0].has("s") or ea[0].s == 1 - eb[0].s), "mesmos eventos, lados trocados")
+			ok(r[0].winner >= 0 and r[0].winner == 1 - r[1].winner, "um vence e o outro perde")
+		for q in p: q.free()
+	# jogada proibida, time invalido, versao diferente, lixo e saida
+	var p := liga()
+	for t in [["aiyra", "aiyra", "lira"], ["aiyra", "lira"], ["aiyra", "lira", "x"], "aiyra", [1, 2, 3]]: p[0]._manda({"t": "time", "time": t})
+	for t in ["", "{", "[]", "7", "{\"t\":5}", "{\"t\":\"j\",\"a\":\"end\"}", "{\"t\":\"luta\",\"s\":1}"]: p[0].canal.enviar(t)
+	ok(p[1].dele.is_empty() and p[1].fila.is_empty() and p[1].times.is_empty() and p[1].caido == "", "ignora mensagem invalida")
+	p[0].escolher(["aiyra", "lira", "gael"]); p[1].escolher(["nara", "lira", "gael"])
+	var r := [Rules.new(), Rules.new()]
+	for q in 2: p[q].montar(r[q]); r[q].start()
+	var parado := 0 if r[0].active == 1 else 1
+	p[parado]._manda({"t": "j", "a": "end", "i": 0, "h": ""})      # joga fora da vez
+	ok(not p[1 - parado].aplicar(r[1 - parado]) and p[1 - parado].caido != "", "recusa jogada fora da vez")
+	for q in p: q.free()
+	p = liga(); p[0].canal.fechar(); ok(p[1].caido == "O rival saiu do duelo", "avisa que o rival saiu")
+	for q in p: q.free()
+	var c := Canal.new(); var v := Pvp.new(c)
+	v.sorteio = 5; c.recebeu.emit(JSON.stringify({"t": "oi", "v": "outra", "n": 9})); ok(not v.ligado and v.caido != "", "versoes diferentes nao jogam")
+	v.free()
+	print("duelo com amigo: ", "OK" if falhas == antes else "%d falhas" % (falhas - antes))
 func partida(a: Array, b: Array, na: int, nb: int, first: int) -> Array:
 	var r := Rules.new(); r.log_on = false; r.setup(a, b, first); r.start()
 	var g := 0; var trocas := 0

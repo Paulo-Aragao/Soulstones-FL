@@ -2,6 +2,8 @@
 
 **Jogar no navegador:** https://paulo-aragao.github.io/Soulstones-FL/
 
+**Jogar com um amigo:** no navegador, DUELO COM AMIGO. Mande o convite, receba a resposta e cole. Sem servidor e sem cadastro.
+
 **Documentos:** [o jogo (GDD)](docs/GDD.md) | [guia das artes](docs/ARTES.md) | [guia para agents](AGENTS.md)
 
 **Jogar:** dois cliques em `JOGAR.bat`. F11 liga a tela cheia.

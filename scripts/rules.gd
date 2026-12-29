@@ -39,6 +39,24 @@ func clone() -> Rules:
 	r.rng.seed = 7
 	return r
 
+## Troca os lados. No duelo entre pessoas os dois jogos montam a mesma mesa, e um deles a ve do outro lado.
+func espelhar() -> void:
+	s.reverse()
+	active = 1 - active
+	if pending >= 0: pending = 1 - pending
+	if winner >= 0: winner = 1 - winner
+	for x in ev: if x.has("s"): x.s = 1 - x.s
+
+## Marca curta do estado inteiro, igual nos dois jogos. `inverte`: esta mesa foi espelhada.
+func resumo(inverte: bool) -> String:
+	var l := func(p: int) -> int: return 1 - p if inverte and p >= 0 else p
+	return str([s[l.call(0)], s[l.call(1)], turn, l.call(active), l.call(pending), l.call(winner), fila, rng.state]).md5_text().left(12)
+
+## A acao e permitida para este lado agora?
+func vale(p: int, x: Dictionary) -> bool:
+	if (pending if pending >= 0 else active) != p: return false
+	return actions().any(func(a): return a.a == x.a and (a.a == "end" or a.i == x.get("i", -1)))
+
 func _shuffle(a: Array) -> void:
 	for i in range(a.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)

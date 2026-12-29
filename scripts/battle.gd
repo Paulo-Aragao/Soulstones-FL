@@ -3,6 +3,7 @@ extends Node2D
 ## Tela da luta. As regras decidem; aqui os eventos viram animacao, som e impacto.
 signal acabou(venceu: bool)
 signal sair
+signal abandono      # duelo entre pessoas: a conexao acabou no meio da luta
 
 ## Posicoes: scripts/mesa.gd, uma tabela para cada formato de tela.
 
@@ -36,6 +37,8 @@ var atacante: HeroView = null
 var carta_mesa: CardView = null
 var robo := false
 var guia: Guia
+var pvp: Pvp = null            # preenchido quando o rival e outra pessoa
+var esperando := false         # parado ate o rival mandar a jogada
 
 func v() -> float:
 	return 1.6 if Sfx.rapido else 1.0
@@ -57,7 +60,12 @@ func _ready() -> void:
 	palco.add_child(fundo)
 	_cenario()
 	fx.palco = palco; fx.post = post
-	r.setup(time, rival.time, randi() % 2)
+	if pvp:
+		pvp.montar(r)
+		pvp.jogada.connect(_do_rival)
+		pvp.caiu.connect(_do_rival)
+		pvp.instavel.connect(func(x: bool): toast("Conexão instável, tentando voltar" if x else "Conexão de volta", 4.0 if x else 1.4))
+	else: r.setup(time, rival.time, randi() % 2)
 	r.take()
 	for p in 2:
 		for i in 3:
@@ -69,7 +77,7 @@ func _ready() -> void:
 	PoseHeroi.adianta(self, time + rival.time)
 	palco.add_child(ui)
 	_hud()
-	if not robo:
+	if not robo and not pvp:      # contra uma pessoa nao ha aula: o outro ficaria esperando
 		guia = Guia.new()
 		add_child(guia)
 		guia.preparar(self)
@@ -125,7 +133,7 @@ func _espelha() -> void:
 	for h in hv[1]: h.espelhar(Mesa.deitada)
 
 func pode_girar() -> bool:
-	return not ocupado and not arr
+	return (not ocupado or esperando) and not arr
 
 func _vagalumes() -> CPUParticles2D:
 	var c := CPUParticles2D.new()
@@ -502,6 +510,7 @@ func _simbolos() -> void:
 # ---------------- fluxo ----------------
 func _agir(x: Dictionary) -> void:
 	if ocupado: return
+	if pvp and not r.vale(0, x): arrumar(0.3); _leque(); return
 	ocupado = true
 	if guia: guia.agiu(x.a)
 	_previa({})
@@ -509,6 +518,7 @@ func _agir(x: Dictionary) -> void:
 	if is_instance_valid(ultimo_toast): ultimo_toast.queue_free()
 	if x.a == "end": combo = 0
 	r.act(x)
+	if pvp: pvp.enviar(x, r)
 	atualizar()
 	await tocar(r.take())
 	_seguir()
@@ -516,6 +526,10 @@ func _agir(x: Dictionary) -> void:
 func _seguir() -> void:
 	if r.winner >= 0:
 		await _final()
+		return
+	if pvp and pvp.caido != "" and pvp.fila.is_empty():
+		ocupado = true
+		abandono.emit()
 		return
 	var p := r.pending if r.pending >= 0 else r.active
 	if p == 0:
@@ -529,11 +543,30 @@ func _seguir() -> void:
 		return
 	ocupado = true
 	atualizar()
+	if pvp:
+		esperando = true
+		if r.pending == 1: faixa_fixa("O RIVAL ESTÁ ESCOLHENDO")
+		if not pvp.fila.is_empty(): _do_rival()
+		return
 	await wait(0.4)
 	var x := AI.choose(r, nivel)
 	if x.a == "end": await wait(0.25)
 	r.act(x)
 	await tocar(r.take())
+	_seguir()
+
+## Chegou jogada do rival, ou a conexao acabou. Se a tela esta ocupada, _seguir() trata depois.
+func _do_rival() -> void:
+	if fim: return
+	if pvp.fila.is_empty():
+		if pvp.caido != "" and (esperando or not ocupado):
+			esperando = false
+			_seguir()
+		return
+	if not esperando: return
+	esperando = false
+	_tira_faixa()
+	if pvp.aplicar(r): await tocar(r.take())
 	_seguir()
 
 func _dicas() -> void:
