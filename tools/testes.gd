@@ -49,7 +49,7 @@ func unit() -> void:
 	r.s[0].h[1][1] = 5; r.act({"a": "end"}); ok(r.s[0].h[1][1] == 6, "Lira cura o mais ferido")
 	r = novo(["lucille", "bonsilf", "lira"], ["narakayi", "bonsilf", "lucille"])
 	for h in r.s[0].h: h[1] = 5
-	r.s[0].h[2][2] = 3; r.act({"a": "swap", "i": 2}); ok(r.s[0].h[2][1] == 8 and r.s[0].h[0][1] == 8 and r.s[0].h[1][1] == 5, "Lira cura ela e quem saiu")
+	r.s[0].h[2][2] = 3; r.act({"a": "swap", "i": 2}); ok(r.s[0].h[2][1] == 7 and r.s[0].h[0][1] == 7 and r.s[0].h[1][1] == 5, "Lira cura ela e quem saiu, ate 2")
 	# Narakayi: queda da gema e carta; entrada que derruba compra 2
 	r = novo(["lucille", "narakayi", "lira"], ["aiyra", "bonsilf", "lucille"])
 	r.s[1].h[0][1] = 2; mao(r, ["flecha_comum"]); r.act({"a": "play", "i": 0}); ok(r.s[0].gems == 3 and r.s[0].hand.size() == 1, "Executor atras")

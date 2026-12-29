@@ -255,7 +255,8 @@ $G --headless --path . --export-release "Web" build/web/index.html
 | Raio para carga, hexágono para gema | Quando eram parecidos, confundiam |
 | Entradas quase sempre dependem da carga | Valor fixo alto tirava o sentido de esperar |
 | Veneno da Entrada de Mugen limitado a 2 | Sem limite, Mugen chegou a 62% de vitórias |
-| Golpes de Nara 3; Aiyra e Lira 2; Narakayí 2; Mugen e Estêvão 1 | Ajuste por simulação depois da votação dos efeitos |
+| Golpes de Aiyra, Lira e Narakayí 2; Mugen e Estêvão 1 | Ajuste por simulação depois da votação dos efeitos |
+| Golpe de Nara 2 (era 3); Entrada de Gael com no máximo 1 de escudo; Entrada de Lira cura no máximo 2 | Jogadores reclamaram de Nara com Magnus. Ajustar só Nara deixava Gael e Lira no topo. Escolha do autor, depois de simular as combinações |
 | Lucille sem mudança; Bonsilf com nerf na Entrada (descarta 1, com 3 cargas rouba 1) | Votação do autor; nerf pedido depois por ele |
 | Efeitos sonoros criados por código | Não havia sons no projeto. São provisórios |
 | Uma música só, `bgm.ogg`, no menu e no duelo | Escolha do autor. `Sfx.musica` só toca `.ogg` em Vorbis: Opus não abre no Godot. As antigas `music_menu` e `music_battle` foram removidas (estão no histórico do Git) |

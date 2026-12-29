@@ -140,14 +140,14 @@ A partir da **rodada 5**, o golpe da frente cresce 1 por rodada, para os dois la
 |---|---|---|---|---|---|
 | **Lucille** | Rubi | 2 | O golpe da frente causa +1 | `n` de dano | Pressão constante |
 | **Aiyra** | Esmeralda | 2 | Quem dá o golpe na sua frente leva 1 | Cura 2 + 2`n`, só nela | Resistência |
-| **Nara** | Esmeralda | 3 | Quando você troca, 1 de dano no mais fraco de trás | `n` de dano no mais fraco de trás | Caçar o banco |
+| **Nara** | Esmeralda | 2 | Quando você troca, 1 de dano no mais fraco de trás | `n` de dano no mais fraco de trás | Caçar o banco |
 | **Magnus** | Diamante | 2 | A 3ª carta do turno compra 1 | Compra `n`, até 2, e ganha 1 gema | Turnos longos |
 | **Estêvão** | Topázio | 1 | Uma vez por turno, leva 1 de dano no lugar da frente | 2`n` de escudo | Proteção |
-| **Lira** | Topázio | 2 | No fim do turno, cura 1 do mais ferido | Cura `n` nela e em quem saiu | Sustentação |
+| **Lira** | Topázio | 2 | No fim do turno, cura 1 do mais ferido | Cura `n`, até 2, nela e em quem saiu | Sustentação |
 | **Narakayí** | Ametista | 2 | Quando um inimigo cai, ganha 1 gema e compra 1 | 1 + `n` de dano; se derrubar, compra 2 | Finalizar |
 | **Mugen** | Ametista | 1 | O golpe da frente põe 1 de veneno | `n` de veneno, até 2 | Dano que ignora escudo |
 | **Bonsilf** | Safira | 3 | Se sobrar gema, guarda 1 | Descarta 1 carta do inimigo; com 3 cargas, rouba 1 em vez disso | Recursos |
-| **Gael** | Rubi | 2 | Enquanto sua frente tiver 8 de vida ou menos, o golpe dela causa +2 | `n` de dano e `n` de escudo | Vanguarda ofensivo |
+| **Gael** | Rubi | 2 | Enquanto sua frente tiver 8 de vida ou menos, o golpe dela causa +2 | `n` de dano; com 1 carga ou mais, 1 de escudo | Vanguarda ofensivo |
 | **Novak** | Diamante | 3 | Uma vez por turno, quando você perde vida por uma carta sua, compra 1 | 1 + `n` de dano, ignora escudo; você perde 1 de vida | Risco e recompensa |
 | **Admora** | Safira | 2 | A primeira carta de dano que você joga no turno causa +1 | `n` de dano, ignora escudo | Combate ágil |
 
@@ -389,7 +389,7 @@ Uma música de fundo, escolhida pelo autor, toca sem parar no menu e no duelo (`
 ### Metas
 | Medida | Meta | Hoje |
 |---|---|---|
-| Vitórias de cada herói | 45% a 55% | 37% a 64% |
+| Vitórias de cada herói | 45% a 55% | 39% a 63% |
 | Quem começa vence | 48% a 52% | cerca de 51% |
 | Duração | 5 a 7 rodadas | 6 rodadas (mediana) |
 | Trocas por partida, somando os dois lados | 3 ou mais | cerca de 3 |
@@ -398,22 +398,23 @@ Uma música de fundo, escolhida pelo autor, toca sem parar no menu e no duelo (`
 As metas são uma proposta para guiar os ajustes. Pode mudá-las.
 
 ### Vitórias por herói
-720 partidas do computador contra ele mesmo, com times ao acaso entre os 12 heróis. São cerca de 360 partidas por herói, e a margem é de uns 5 pontos.
+Times ao acaso entre os 12 heróis, já com o ajuste de Nara, Gael e Lira. A IA do jogo é a de nível 1, em 100 mil partidas (margem menor que 1 ponto). A IA forte foi feita só para testes e prevê a resposta do rival: 5 mil partidas, margem de uns 2 pontos.
 
-| Gael | Admora | Nara | Narakayí | Magnus | Lira | Estêvão | Lucille | Bonsilf | Aiyra | Novak | Mugen |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| 64% | 59% | 57% | 53% | 52% | 51% | 49% | 48% | 46% | 40% | 39% | 37% |
+| | Admora | Gael | Magnus | Narakayí | Lucille | Bonsilf | Estêvão | Lira | Novak | Aiyra | Nara | Mugen |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| IA do jogo | 63% | 59% | 56% | 56% | 50% | 49% | 48% | 46% | 45% | 44% | 44% | 39% |
+| IA forte | 57% | 56% | 54% | 54% | 45% | 45% | 46% | 53% | 46% | 54% | 53% | 36% |
 
-Antes do ajuste, Admora vencia 70% e Novak 25%.
+Com a IA forte, o ajuste levou Nara de 60% para 53%, Gael de 61% para 56%, Lira de 58% para 53%, e a dupla Nara + Magnus de 69% para 62%.
 
 ### O que esses números não dizem
 O computador não é uma pessoa. Antes da mudança de efeitos, Nara vencia 52% nas simulações, mas era sentida como forte demais por quem jogava. **Quando os dois discordam, vale a sensação de quem joga.**
 
 ### Pontos de atenção
-1. **Gael** é agora o mais forte, com 64%. Não foi ajustado: decisão do autor.
-2. **Admora** (59%) ainda está um pouco acima da meta.
-3. **Mugen** (37%), **Novak** (39%) e **Aiyra** (40%) estão abaixo da meta.
-4. **Quem começa** está perto do equilíbrio, com 51%.
+1. **Admora** (57% a 63%) é agora a mais forte.
+2. **Nara + Magnus** ainda vence cerca de 60%. Se continuar incomodando, a opção já simulada é enfraquecer Espírito Felino e Energia Espiritual em vez do golpe de Nara.
+3. **Nara** depende de quem joga: 44% com a IA do jogo, 53% com a IA forte.
+4. **Mugen** (36% a 39%) está bem abaixo da meta.
 
 ---
 
@@ -432,7 +433,7 @@ O computador não é uma pessoa. Antes da mudança de efeitos, Nara vencia 52% n
 - Ouvir e refazer os sons.
 - Aprovar ou trocar as artes das 9 cartas novas e os cenários dos heróis.
 - Pôr no jogo o crédito da CraftPix.net, exigido por algumas artes das cartas.
-- Decidir se Gael (64%) precisa de ajuste. Ver seção 13.
+- Decidir se Admora e Mugen precisam de ajuste. Ver seção 13.
 - Gael, Novak e Admora ainda não aparecem em nenhum time rival.
 - Ajustar posição e zoom de cada herói no editor.
 - A lista de símbolos ainda mostra "Causa dano e cura", que nenhum efeito usa mais.
@@ -469,6 +470,7 @@ O computador não é uma pessoa. Antes da mudança de efeitos, Nara vencia 52% n
 | Rivais sem espelho e música | O desenho do herói aparece igual nos dois lados. Entrou a música de fundo escolhida pelo autor. |
 | Ajuste de Admora e Novak | Admora: golpe de 3 para 2. Novak: golpe de 2 para 3, e a Entrada tira 1 de vida em vez de 2. Escolha do autor, depois da simulação. |
 | Duelo deitado | O duelo ganhou a versão 16:9 para computador, com os times lado a lado e os rivais virados para o jogador. Publicado na web. |
+| Ajuste de Nara, Gael e Lira | Jogadores reclamaram de Nara com Magnus. Nara: golpe de 3 para 2. Gael: a Entrada dá no máximo 1 de escudo. Lira: a Entrada cura no máximo 2. Escolha do autor, depois de simular todas as combinações. |
 
 ### Ideias recusadas
 | Ideia | Por que não |

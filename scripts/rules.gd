@@ -303,8 +303,8 @@ func enter(p: int, i: int, troca: bool) -> void:
 			ganha_gema(p)
 		"estevao": shield(p, 2 * c)
 		"lira":
-			heal(p, i, c)
-			if from != i: heal(p, from, c)
+			heal(p, i, mini(c, 2))
+			if from != i: heal(p, from, mini(c, 2))
 		"narakayi":
 			var alvo: int = s[o].f
 			hurt(o, alvo, 1 + c, "magia")
@@ -323,7 +323,7 @@ func enter(p: int, i: int, troca: bool) -> void:
 				e({"t": "discard", "s": o, "u": d[0], "c": d[1]})
 		"gael":
 			hurt(o, s[o].f, c, "magia")
-			if winner < 0: shield(p, c)
+			if winner < 0: shield(p, mini(c, 1))
 		"novak":
 			hurt(o, s[o].f, 1 + c, "magia", true)
 			hurt(p, i, 1, "si")
