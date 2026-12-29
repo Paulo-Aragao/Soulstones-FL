@@ -16,7 +16,7 @@ Os números oficiais estão em `scripts/data.gd`. Se este texto e o código disc
 | | |
 |---|---|
 | Gênero | Jogo de cartas tático, duelo 1 contra 1 em turnos |
-| Jogadores | 1, contra o computador, ou 2, cada um no seu navegador (DUELO COM AMIGO: convite por link, sem servidor, mesmas regras, time do rival só aparece na luta) |
+| Jogadores | 1, contra o computador, ou 2, cada um no seu navegador (DUELO COM AMIGO: sala com código de 5 letras, ligação direta, mesmas regras, time do rival só aparece na luta) |
 | Plataformas | Windows e navegador |
 | Tela | Vertical (1080 x 1920), pensada para celular. O duelo também tem versão horizontal (1920 x 1080), para computador, em teste. Ver seção 9 |
 | Duração | Cerca de 7 rodadas por duelo |

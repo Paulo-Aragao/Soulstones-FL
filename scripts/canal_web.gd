@@ -6,10 +6,10 @@ var js: JavaScriptObject
 static func existe() -> bool:
 	return OS.has_feature("web")
 
-## Convite que veio no link da pagina, ou "". Sai do endereco para nao valer de novo ao recarregar.
+## Sala (#SALA + 5 letras) ou convite manual (#SSC...) que veio no link da pagina, ou "". Sai do endereco para nao valer de novo ao recarregar.
 static func convite_do_link() -> String:
 	if not existe(): return ""
-	var h: Variant = JavaScriptBridge.eval("(function(){var h=location.hash.slice(1);if(h.indexOf('SSC')!==0)return '';history.replaceState(null,'',location.pathname+location.search);return h})()", true)
+	var h: Variant = JavaScriptBridge.eval("(function(){var h=location.hash.slice(1);if(h.indexOf('SSC')!==0&&!/^SALA[A-Za-z]{5}$/.test(h))return '';history.replaceState(null,'',location.pathname+location.search);return h})()", true)
 	return h if h is String else ""
 
 func abrir(convite: String) -> void:

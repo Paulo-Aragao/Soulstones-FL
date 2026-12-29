@@ -117,8 +117,11 @@ O começo e o fim do turno são passos em `fila` (`veneno`, `comeca` / `golpe`, 
 Só existe na versão web. Não há servidor do jogo: os navegadores se ligam direto por WebRTC.
 
 ```
-convite (link com #SSC...) -> amigo abre -> resposta (texto SSR...) -> quem chamou cola -> conectado
+CRIAR SALA -> código de 5 letras (ou link com #SALAxxxxx) -> amigo digita -> conectado
 ```
+- **O código usa um ponto de encontro de terceiros:** três serviços MQTT públicos e gratuitos (`PONTOS`, em `rede.js`), todos ao mesmo tempo. Basta um funcionar. Eles só levam o convite e a resposta; depois de conectar, são desligados. São serviços de teste, sem garantia: se pararem, troque os endereços ali.
+- O recado vai criptografado com uma chave tirada do código, e o endereço de encontro também sai dele. Só entra um amigo por sala.
+- **Modo manual, de reserva:** sem ponto de encontro, a tela oferece LIGAR SEM CÓDIGO, em que o convite (`#SSC...`) e a resposta (`SSR...`) vão por qualquer chat.
 - **Os dois jogos rodam as mesmas regras com a mesma semente.** Só as jogadas viajam. `Rules.setup()` monta a mesma mesa nos dois, e quem não é o anfitrião chama `espelhar()`: em cada aparelho, o lado 0 é o dono do aparelho.
 - **Nada de `randi()` nem de `if` por lado em `rules.gd`.** Todo sorteio de regra usa `rng`. Um sorteio a mais em um dos jogos separa as mesas.
 - Cada jogada leva `Rules.resumo()`, uma marca do estado. Se não bater, ou se a jogada não for permitida (`Rules.vale()`), o duelo para com aviso.
@@ -126,7 +129,7 @@ convite (link com #SSC...) -> amigo abre -> resposta (texto SSR...) -> quem cham
 - A luta é o mesmo `Battle`, com `pvp` preenchido. `esperando` = parado até o rival jogar. Sem aulas, para o outro não ficar esperando.
 - Tudo o que chega é conferido antes do uso, em `Pvp._recebe()` e em `decodifica()`. Mantenha assim.
 - STUN público (Google e Cloudflare) só diz a cada navegador o próprio endereço. As jogadas não passam por ele. Convite e resposta contêm o endereço de internet de quem os criou.
-- **Não simplifique a repetição em `responde()`** (`rede.js`): sem ela, o convidado desiste 15 s depois de criar a resposta e a conexão falha entre redes diferentes. O número do endereço precisa mudar a cada volta, ou o navegador ignora. Medido no Chrome com um roteador simulado.
+- **Não simplifique a repetição em `responde()`** (`rede.js`), que serve ao modo manual: sem ela, o convidado desiste 15 s depois de criar a resposta e a conexão falha entre redes diferentes. O número do endereço precisa mudar a cada volta, ou o navegador ignora. Medido no Chrome com um roteador simulado.
 - **Limites aceitos:** algumas redes (certos 4G, empresas) bloqueiam a ligação direta, e só um servidor de repasse (TURN) resolveria. A mão do rival está na memória do aparelho: quem souber mexer no navegador consegue ver. Não há limite de tempo por turno nem reconexão.
 
 ## Receitas
