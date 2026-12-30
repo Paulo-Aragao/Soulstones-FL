@@ -184,7 +184,7 @@ Sem isso a mecânica funciona, mas ninguém é avisado. Aula vista fica em `jogo
 - Gemas e ícones: `tools/icones.py`, desenhados em texto, letra por pixel. Já saem coloridos com as cores de `IC_COR`. Só `gem` é cinza, para o jogo tingir.
 - As pernas ficam atrás do nome e da vida.
 - Cenários são CC0, com créditos em `arte_pixel/cenarios/CREDITOS.md`. A folha de cartas e os sprites da wiki não têm licença conferida.
-- Decisão do autor: **sprite parado**. Animação por poses e por movimento foi testada e descartada; basta a carta flutuar.
+- Decisão do autor: **sprite parado**. Em repouso, basta a carta flutuar. A primeira animação por poses foi descartada; a versão atual, só nas ações, está em teste (item abaixo).
 - **Em teste, a pedido do autor (27/12/2026):** `PoseHeroi` traz um quadro por ação (`assets/herois/poses/`) e o movimento vem do código. Em repouso, o sprite continua parado. `PoseHeroi.ligado = false` desliga tudo. Ver sem jogar: `LAB_POSES.bat`. Se o autor não aprovar, apague o script, a pasta, o laboratório, as chamadas `pose.` em `battle.gd` e `hero_view.gd` e os uniforms `m_*` do shader.
 - Os provisórios vêm de `arte_pixel/herois_wiki/` (tabela `WIKI`). Sem o arquivo, entra um boneco desenhado por código.
 
@@ -258,12 +258,24 @@ $G --headless --path . --export-release "Web" build/web/index.html
 | Golpes de Aiyra, Lira e Narakayí 2; Mugen e Estêvão 1 | Ajuste por simulação depois da votação dos efeitos |
 | Golpe de Nara 2 (era 3); Entrada de Gael com no máximo 1 de escudo; Entrada de Lira cura no máximo 2 | Jogadores reclamaram de Nara com Magnus. Ajustar só Nara deixava Gael e Lira no topo. Escolha do autor, depois de simular as combinações |
 | Lucille sem mudança; Bonsilf com nerf na Entrada (descarta 1, com 3 cargas rouba 1) | Votação do autor; nerf pedido depois por ele |
-| Efeitos sonoros criados por código | Não havia sons no projeto. São provisórios |
+| Efeitos sonoros do pacote Ultimate SFX Bundle (Asset Store) | Pedido do autor, no lugar dos criados por código. Escolhidos sem audição, provisórios. Licença para repositório público ainda não conferida |
 | Uma música só, `bgm.ogg`, no menu e no duelo | Escolha do autor. `Sfx.musica` só toca `.ogg` em Vorbis: Opus não abre no Godot. As antigas `music_menu` e `music_battle` foram removidas (estão no histórico do Git) |
 | Rival espelhado só no duelo deitado; em pé, igual nos dois lados | Pedidos do autor. Deitado, os times ficam frente a frente |
 | Tutorial em jogo, uma aula por mecânica | Texto antes do duelo era lido e esquecido. A aula chega quando a mecânica aparece, com o alvo destacado |
 
 **Efeitos de herói são decididos pelo autor.** Proponha opções e espere a escolha. Ajuste de número para equilibrar pode ser feito, desde que avisado.
+
+## Testes e organização
+O que está em cada situação (definido, em teste, em espera) fica na seção 14 do GDD.
+
+- **`main` só recebe o que o autor aprovou.** Teste que muda o jogo vai em um ramo `teste/<assunto>`. Aprovado, entra na `main`; recusado, o ramo é apagado com o OK do autor e o motivo vai para "Ideias recusadas" do GDD.
+- **Teste de arte não mexe em `assets/`** até o autor aprovar. Ele fica em pasta própria, fora do Git, com um guia: receita, situação e licença do modelo usado.
+- **Arte em teste agora: só pixel art.** O autor ainda vai experimentar outros caminhos, então não escolha um nem apague os outros.
+- **Regras, equilíbrio e progressão estão em espera**, a pedido do autor (30/12/2026). Não proponha nem mude números sem ele voltar ao assunto.
+- Antes de editar, rode `git status`. Mudança que você não fez é de outro agent ou do autor: não inclua no seu commit nem desfaça, pergunte.
+- No commit, adicione os arquivos pelo nome. Nada de `git add -A`.
+- Chaves de serviços ficam fora da pasta do projeto, nunca em `assets/`.
+- **Não mova as pastas dos laboratórios:** os scripts delas usam caminhos fixos.
 
 ## Cuidados
 - **O repositório é público.** Não coloque nome de pessoa, e-mail, caminho de usuário nem documento interno.
@@ -271,7 +283,7 @@ $G --headless --path . --export-release "Web" build/web/index.html
 - Artes das 9 cartas de Gael, Novak e Admora: provisórias, escolhidas por agent entre opções com licença anotada. O autor ainda não aprovou.
 - Artes das outras 29 cartas, escolhidas pelo autor: 24 do Fantasy RPG Icons Pack (CraftPix, compra confirmada pelo autor), 2 da CraftPix com licença OGA-BY 3.0 (exige crédito) e 3 geradas no ComfyUI (FLUX.2 klein, Apache 2.0). Lista em `arte_pixel/CREDITOS_CARTAS.md`, fora do Git. Não adicione outras sem saber a licença.
 - `tools/legado/preparar_assets.py` só funciona no computador do autor: lê as artes originais fora deste repositório e nunca deve alterá-las.
-- `gerar_icones.py`, `gerar_sons.py` e `preparar_assets.py` **sobrescrevem** arquivos em `assets/`. `gerar_icones.py` e `preparar_assets.py` são do visual antigo e estão em `tools/legado/`: não rode, trazem de volta as artes e o logo velhos.
+- `gerar_icones.py`, `gerar_sons.py` e `preparar_assets.py` **sobrescrevem** arquivos em `assets/`. `gerar_sons.py` apaga os sons atuais: não rode. `gerar_icones.py` e `preparar_assets.py` são do visual antigo e estão em `tools/legado/`: não rode, trazem de volta as artes e o logo velhos.
 
 ## Dívidas conhecidas
 - O ícone `dreno` e sua linha em `SIMBOLOS` não são mais usados por nenhum efeito.

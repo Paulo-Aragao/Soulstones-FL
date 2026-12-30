@@ -1,7 +1,7 @@
 # Soulstones
 ## Game Design Document
 
-**Situação:** protótipo jogável, em Godot 4.8. **Documento de:** 26/12/2026.
+**Situação:** protótipo jogável, em Godot 4.8. **Documento de:** 30/12/2026.
 **Jogar:** https://paulo-aragao.github.io/Soulstones-FL/
 
 Este documento descreve o jogo **como ele está hoje**. Ideias ainda não feitas ficam só na seção 14.
@@ -380,7 +380,7 @@ O fio que liga as histórias é o roubo da **Joia da Alma**, que empurra os rein
 - **Enquadramento:** zoom de 75% para desenhos de cerca de 110 pixels de altura e de 62% para os de 134, para todos ficarem do mesmo tamanho, do topo até o quadril, para as armas aparecerem. Cada herói tem posição e zoom próprios, no personagem e no cenário, ajustados em um editor que mostra a carta na hora. Passo a passo no [guia das artes](ARTES.md).
 
 ### Som
-Uma música de fundo, escolhida pelo autor, toca sem parar no menu e no duelo (`assets/sfx/bgm.ogg`). Os 21 efeitos foram criados por código e são **provisórios**.
+Uma música de fundo, escolhida pelo autor, toca sem parar no menu e no duelo (`assets/sfx/bgm.ogg`). Os efeitos vêm de um pacote da Asset Store (Ultimate SFX Bundle). Foram escolhidos por nome e medidas, sem audição, e são **provisórios**. Veneno, fúria e descarte ainda não têm som próprio.
 
 ---
 
@@ -420,6 +420,14 @@ O computador não é uma pessoa. Antes da mudança de efeitos, Nara vencia 52% n
 
 ## 14. Próximos passos
 
+### Situação de cada parte (30/12/2026)
+| Situação | O que é |
+|---|---|
+| **Definido** | Regras, 12 heróis, 38 cartas, 3 rivais, tutorial em jogo, visual em pixel art, sala com código para o duelo com amigo |
+| **No jogo, em teste** | Poses de ataque, dor e vitória; duelo deitado; artes das 9 cartas de Gael, Novak e Admora; efeitos sonoros |
+| **Em teste, fora do jogo** | Novos caminhos de pixel art para heróis, poses e skins. As paletas novas dos 6 reinos estão aprovadas para gerar artes, mas as cores do jogo ainda são as antigas |
+| **Em espera** | Mudanças de regra, equilíbrio e progressão. O autor volta a isso depois |
+
 ### Perguntas em aberto
 - O veneno é fácil de entender e divertido?
 - Aiyra ainda vale um lugar no time?
@@ -430,7 +438,7 @@ O computador não é uma pessoa. Antes da mudança de efeitos, Nara vencia 52% n
 ### Pendências conhecidas
 - Aprovar o duelo deitado (16:9) e, depois, criar os menus deitados.
 - Jogar em celular de verdade: toque, tamanho do texto e fluidez.
-- Ouvir e refazer os sons.
+- Ouvir os sons no jogo e trocar os que não combinam. Conferir se a licença do pacote permite os arquivos em repositório público.
 - Aprovar ou trocar as artes das 9 cartas novas e os cenários dos heróis.
 - Pôr no jogo o crédito da CraftPix.net, exigido por algumas artes das cartas.
 - Decidir se Admora e Mugen precisam de ajuste. Ver seção 13.
@@ -442,7 +450,6 @@ O computador não é uma pessoa. Antes da mudança de efeitos, Nara vencia 52% n
 ### Ideias para depois (nada disto está decidido)
 - Bônus por juntar heróis do mesmo reino.
 - Caminho com recompensas entre os duelos.
-- Duelo contra outra pessoa.
 
 ---
 
@@ -475,7 +482,6 @@ O computador não é uma pessoa. Antes da mudança de efeitos, Nara vencia 52% n
 ### Ideias recusadas
 | Ideia | Por que não |
 |---|---|
-| Heróis animados por poses | O movimento da carta já basta |
 | Caveiras contando as quedas | Informação repetida |
 | Troca grátis | Trocar todo turno seria sempre o melhor, sem pensar |
 | Banco escondido | Viraria sorte em vez de estratégia |

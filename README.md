@@ -14,7 +14,7 @@
 - Testar regras e equilíbrio: `Godot --headless --path . -s tools/testes.gd -- 200`
 - Teste visual com capturas: `bash tools/rodar.sh C:/pasta --rapido`  (`--menus` testa só os menus)
 
-As artes em pixel são geradas por `tools/pixel.py` e ficam fora do repositório. Para trocar um desenho: [guia das artes](docs/ARTES.md). Heróis: `EDITAR_HEROIS.bat`. Cartas de uso: `ATUALIZAR_ARTES.bat`. Os sons foram criados por código (`tools/gerar_sons.py`).
+As artes em pixel são geradas por `tools/pixel.py` e ficam fora do repositório. Para trocar um desenho: [guia das artes](docs/ARTES.md). Heróis: `EDITAR_HEROIS.bat`. Cartas de uso: `ATUALIZAR_ARTES.bat`. Os efeitos sonoros vêm de um pacote da Asset Store. Não rode `tools/gerar_sons.py`: ele põe os sons antigos no lugar.
 Fonte: Jersey 15 (OFL).
 
 ## Versão web
